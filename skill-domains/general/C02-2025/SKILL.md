@@ -10,12 +10,12 @@ description: >-
 
 # C02 — Colorectal Cancer Screening (2025)
 
-Percent of Medicare Advantage enrollees aged 50–75 who had appropriate screening for colorectal cancer [populated from HEDIS COL specification — NOT in extracted CMS notes; age range corrected per business request to 50–75]
+Percent of plan members aged 50-75 who had appropriate screening for colon cancer.
 
 - **Program:** STARS  |  **Measurement year:** 2025
 - **Customer data:** database `HEALTHCARE_EHR`; **reference database:** `HEALTHCARE_reference`
-- **Source tables:** `HEALTHCARE_EHR.conditions`, `HEALTHCARE_EHR.encounters`, `HEALTHCARE_EHR.observations`, `HEALTHCARE_EHR.patients`, `HEALTHCARE_EHR.payer_transitions`, `HEALTHCARE_EHR.payers`, `HEALTHCARE_EHR.procedures`, `HEALTHCARE_reference.measure_value_set_codes`
-- **Exported:** 2026-11-02 from the Star Ratings measure automation app. The SQL below was generated, validated with Teradata `EXPLAIN`, and approved by a human reviewer.
+- **Source tables:** `HEALTHCARE_EHR.careplans`, `HEALTHCARE_EHR.claim_transactions`, `HEALTHCARE_EHR.conditions`, `HEALTHCARE_EHR.encounters`, `HEALTHCARE_EHR.observations`, `HEALTHCARE_EHR.patients`, `HEALTHCARE_EHR.payer_transitions`, `HEALTHCARE_EHR.payers`, `HEALTHCARE_EHR.procedures`, `HEALTHCARE_reference.measure_value_set_codes`
+- **Exported:** 2026-12-02 from the Star Ratings measure automation app. The SQL below was generated, validated with Teradata `EXPLAIN`, and approved by a human reviewer.
 
 ## How to use this skill
 
@@ -30,289 +30,236 @@ Run all SQL with `base_readQuery` (Teradata dialect: `TOP n`, not `LIMIT`).
 
 | Item | Value |
 |---|---|
-| Certified rate | 68.56% |
+| Certified rate | 67.41% |
 | Star band | 3 |
-| Denominator | 8401 |
-| Numerator | 5760 |
-| Run time | 2026-10-09 17:33:43 |
+| Denominator | 9624 |
+| Numerator | 6488 |
+| Run time | 2026-12-01 18:40:43 |
 
 ### Star cut points
 
-- 1 star: < 53 %
-- 2 stars: >= 53 % to < 67 %
-- 3 stars: >= 67 % to < 75 %
-- 4 stars: >= 75 % to < 82 %
-- 5 stars: >= 82 %
+- 1 Star: < 53 %
+- 2 Stars: >= 53 % to < 65 %
+- 3 Stars: >= 65 % to < 75 %
+- 4 Stars: >= 75 % to < 83 %
+- 5 Stars: >= 83 %
+
+## Population funnel (QA at SQL build)
+
+Members at each stage of the certified SQL when it was built. Use it to reconcile any breakdown you produce.
+
+| Stage | Members |
+|---|---|
+| Members (age, gender, alive) | 24,421 |
+| Enrolled (plan type, continuity) | 36,980 |
+| Denominator | 10,458 |
+| After exclusions | 9,624 |
+| Numerator | 6,488 |
+
+Rate from the funnel (numerator / after exclusions): 67.41%.
+
+Denominator members matching each exclusion rule (a member can match several):
+
+- EXCL_CANCER_COLECTOMY: 442 — History of colorectal cancer or total colectomy.
+- EXCL_PALLIATIVE: 0 — Members receiving palliative care during the measurement year.
+- EXCL_HOSPICE_RULE: 440 — Members in hospice or using hospice services during the measurement year.
+- EXCL_INSTITUTIONAL: 0 — Members 66+ enrolled in I-SNP or living long-term in an institution during the MY.
+- EXCL_FRAILTY_ADV_ILLNESS: 0 — Members 66+ with both frailty and advanced illness.
+
+Denominator members with each concept's qualifying event:
+
+- NUM_FOBT: 224
+- NUM_SDNA_FIT: 0
+- NUM_FLEX_SIG: 0
+- NUM_CT_COLONOGRAPHY: 0
+- NUM_COLONOSCOPY: 7,126
+- EXCL_COLORECTAL_CANCER: 442
+- EXCL_TOTAL_COLECTOMY: 0
+- EXCL_PALLIATIVE_CARE: 0
+- EXCL_HOSPICE: 440
+- EXCL_ISNP_LTI: 0
+- EXCL_FRAILTY: 0
+- EXCL_ADVANCED_ILLNESS: 0
+
+QA flags raised when the SQL was built:
+
+- **WARN** CONCEPT_ZERO: NUM_SDNA_FIT matches 0 members in the denominator (2023-01-01 → 2025-12-31)
+- **WARN** CONCEPT_ZERO: NUM_FLEX_SIG matches 0 members in the denominator (2021-01-01 → 2025-12-31)
+- **WARN** CONCEPT_ZERO: NUM_CT_COLONOGRAPHY matches 0 members in the denominator (2021-01-01 → 2025-12-31)
 
 ## Measure definition (Spec 1, approved)
 
-## Spec 1 — Measure Concept Specification
-## C02 · Colorectal Cancer Screening (COL)
-
----
-
-### 1. Measure Summary
-
 | Field | Value |
 |---|---|
-| description | Percent of Medicare Advantage enrollees aged 50–75 who had appropriate screening for colorectal cancer [populated from HEDIS COL specification — NOT in extracted CMS notes; age range corrected per business request to 50–75] |
-| direction | Higher is better |
-| weighting_category | Process Measure [NOT FOUND IN EXTRACTED NOTES — inferred from measure type] |
-| weighting_value | 1 [NOT FOUND IN EXTRACTED NOTES — inferred] |
-| statistical_method | Clustering [NOT FOUND IN EXTRACTED NOTES — inferred] |
-| case_mix_adjusted | No [NOT FOUND IN EXTRACTED NOTES — inferred] |
-| display_format | Integer percentage (no decimal) |
-| meaningful_measure | Wellness and Prevention [NOT FOUND IN EXTRACTED NOTES — inferred] |
-| primary_data_source | HEDIS [NOT FOUND IN EXTRACTED NOTES — inferred] |
-| data_source_category | Health and Drug Plans [NOT FOUND IN EXTRACTED NOTES — inferred] |
+| Measure | C02 |
+| Program | STARS |
+| Measurement year | 2025 |
+| Status | ACTIVE |
+| Version | 4 |
+| Grain | member |
+| Source | stars_2025.pdf pages 39-40 |
 
-> **Agent note:** Reporting requirements extracted verbatim: 1876 Cost = Yes; CCP w/o SNP = Yes; CCP with SNP = Yes; CCP with Only I-SNP = Yes; MSA = Yes; PDP = No; PFFS = Yes.
+Percent of plan members aged 50-75 who had appropriate screening for colon cancer.
 
-### 2. Measurement Period
+### Denominator
 
-| Concept | Rule |
+- **Age** (as of 2025-12-31): 50–75
+- **Gender**: any
+- **Alive at end of period**: yes
+- **Plan types**: Medicare Advantage
+- **Enrollment**: continuous through 2025; up to 1 gap(s) of ≤ 45 days per year; enrolled on Dec 31
+
+> “The percentage of MA enrollees aged 50 to 75 (denominator) as of December 31 of the measurement year who had appropriate screenings for colorectal cancer (numerator).” (p. 39)
+
+### Numerator
+
+Member is compliant if **any** of: NUM_FOBT, NUM_SDNA_FIT, NUM_FLEX_SIG, NUM_CT_COLONOGRAPHY, NUM_COLONOSCOPY
+
+### Exclusions
+
+- **EXCL_CANCER_COLECTOMY** — History of colorectal cancer or total colectomy.: any of EXCL_COLORECTAL_CANCER, EXCL_TOTAL_COLECTOMY
+
+> “Members who had colorectal cancer or a total colectomy any time during the member’s history through December 31 of the measurement year.” (p. 39)
+
+- **EXCL_PALLIATIVE** — Members receiving palliative care during the measurement year.: any of EXCL_PALLIATIVE_CARE
+
+> “Members receiving palliative care during the measurement year.” (p. 39)
+
+- **EXCL_HOSPICE_RULE** — Members in hospice or using hospice services during the measurement year.: any of EXCL_HOSPICE
+
+> “Members in hospice or using hospice services during the measurement year.” (p. 39)
+
+- **EXCL_INSTITUTIONAL** — Members 66+ enrolled in I-SNP or living long-term in an institution during the MY.: any of EXCL_ISNP_LTI (ages ≥ 66)
+
+> “Medicare members 66 years of age and older as of December 31 of the measurement year who meet either of the following: – Enrolled in an Institutional SNP (I-SNP) any time during the measurement year. – Living long-term in an institution any time during the measurement year” (p. 39)
+
+- **EXCL_FRAILTY_ADV_ILLNESS** — Members 66+ with both frailty and advanced illness.: all of EXCL_FRAILTY, EXCL_ADVANCED_ILLNESS (ages ≥ 66)
+
+> “Members 66 years of age and older as of December 31 of the measurement year with frailty and advanced illness during the measurement year. Members must meet both of the frailty and advanced illness criteria to be excluded” (p. 39)
+
+### Concepts
+
+| Concept | Component | Kind | Window | Rule | Value sets |
+|---|---|---|---|---|---|
+| NUM_FOBT | NUMERATOR | event | 2025-01-01 → 2025-12-31 | at least one event | FOBT Lab Test (2.16.840.1.113883.3.464.1004.1959) |
+| NUM_SDNA_FIT | NUMERATOR | event | 2023-01-01 → 2025-12-31 | at least one event | sDNA FIT Lab Test (2.16.840.1.113883.3.464.1004.1749) |
+| NUM_FLEX_SIG | NUMERATOR | event | 2021-01-01 → 2025-12-31 | at least one event | Flexible Sigmoidoscopy (2.16.840.1.113883.3.464.1004.1102) |
+| NUM_CT_COLONOGRAPHY | NUMERATOR | event | 2021-01-01 → 2025-12-31 | at least one event | CT Colonography (2.16.840.1.113883.3.464.1004.1421) |
+| NUM_COLONOSCOPY | NUMERATOR | event | 2016-01-01 → 2025-12-31 | at least one event | Colonoscopy (2.16.840.1.113883.3.464.1004.1064) |
+| EXCL_COLORECTAL_CANCER | EXCLUSION | event | any time → 2025-12-31 | at least one event | Colorectal Cancer (2.16.840.1.113883.3.464.1004.1065) |
+| EXCL_TOTAL_COLECTOMY | EXCLUSION | event | any time → 2025-12-31 | at least one event | Total Colectomy (2.16.840.1.113883.3.464.1004.1250) |
+| EXCL_PALLIATIVE_CARE | EXCLUSION | event | 2025-01-01 → 2025-12-31 | at least one event | Palliative Care Encounter (2.16.840.1.113883.3.464.1004.1450); Palliative Care Assessment (2.16.840.1.113883.3.464.1004.2225); Palliative Care Intervention (2.16.840.1.113883.3.464.1004.2224) |
+| EXCL_HOSPICE | EXCLUSION | event | 2025-01-01 → 2025-12-31 | at least one event | Hospice Encounter (2.16.840.1.113883.3.464.1004.1761); Hospice Intervention (2.16.840.1.113883.3.464.1004.1762) |
+| EXCL_ISNP_LTI | EXCLUSION | custom | 2025-01-01 → 2025-12-31 | custom: Member is enrolled in an Institutional SNP (I-SNP) at any time during the measurement year OR is flagged as living long-term in an institution (LTI flag in the Monthly Membership Detail Data File) at any time during the measurement year. Applied only to members age 66 or older as of Dec 31 of the MY. | — |
+| EXCL_FRAILTY | EXCLUSION | custom | 2025-01-01 → 2025-12-31 | custom: At least two services from any frailty value set (Frailty Device, Frailty Diagnosis, Frailty Encounter, Frailty Symptom) with different dates of service during the measurement year. | Frailty Device (2.16.840.1.113883.3.464.1004.1530); Frailty Diagnosis (2.16.840.1.113883.3.464.1004.1531); Frailty Encounter (2.16.840.1.113883.3.464.1004.1532); Frailty Symptom (2.16.840.1.113883.3.464.1004.1533) |
+| EXCL_ADVANCED_ILLNESS | EXCLUSION | custom | 2024-01-01 → 2025-12-31 | custom: During the MY or the year prior, member meets any of: (a) at least two visits from Outpatient, Observation Stay, ED, Telephone Visits, Online Assessments (e-visits/virtual check-ins), or Nonacute Inpatient Stay encounters/discharges (visit types need not match); OR (b) at least one acute inpatient encounter (Acute Inpatient) with an Advanced Illness diagnosis; OR (c) at least one acute inpatient discharge with an Advanced Illness diagnosis on the discharge claim; OR (d) a dispensed Dementia Medication. | Outpatient (2.16.840.1.113883.3.464.1004.1202); Observation Stay (2.16.840.1.113883.3.464.1004.1461); ED (2.16.840.1.113883.3.464.1004.1086); Telephone Visits (2.16.840.1.113883.3.464.1004.1246); Online Assessments (2.16.840.1.113883.3.464.1004.1446); Nonacute Inpatient Stay (2.16.840.1.113883.3.464.1004.1398); Acute Inpatient (2.16.840.1.113883.3.464.1004.1810); Advanced Illness (2.16.840.1.113883.3.464.1004.1465); Dementia Medications (2.16.840.1.113883.3.464.1004.1729) |
+
+#### NUM_FOBT — Fecal occult blood test (FOBT) during the measurement year.
+
+- Domain: lab; window 2025-01-01 → 2025-12-31; at least one event
+- Notes: FOBT counts in the measurement year only per HEDIS COL.
+
+> “who had appropriate screenings for colorectal cancer” (p. 39)
+
+#### NUM_SDNA_FIT — Stool DNA (sDNA-FIT) test during the measurement year or two years prior.
+
+- Domain: lab; window 2023-01-01 → 2025-12-31; at least one event
+- Notes: sDNA-FIT counts in the MY or two years prior per HEDIS COL.
+
+> “who had appropriate screenings for colorectal cancer” (p. 39)
+
+#### NUM_FLEX_SIG — Flexible sigmoidoscopy during the measurement year or four years prior.
+
+- Domain: procedure; window 2021-01-01 → 2025-12-31; at least one event
+- Notes: Flexible sigmoidoscopy counts in MY or four years prior per HEDIS COL.
+
+> “who had appropriate screenings for colorectal cancer” (p. 39)
+
+#### NUM_CT_COLONOGRAPHY — CT colonography during the measurement year or four years prior.
+
+- Domain: procedure; window 2021-01-01 → 2025-12-31; at least one event
+- Notes: CT colonography counts in MY or four years prior per HEDIS COL.
+
+> “who had appropriate screenings for colorectal cancer” (p. 39)
+
+#### NUM_COLONOSCOPY — Colonoscopy during the measurement year or nine years prior.
+
+- Domain: procedure; window 2016-01-01 → 2025-12-31; at least one event
+- Notes: Colonoscopy counts in MY or nine years prior per HEDIS COL.
+
+> “who had appropriate screenings for colorectal cancer” (p. 39)
+
+#### EXCL_COLORECTAL_CANCER — History of colorectal cancer any time through the end of the measurement year.
+
+- Domain: diagnosis; window any time → 2025-12-31; at least one event
+
+> “Members who had colorectal cancer or a total colectomy any time during the member’s history through December 31 of the measurement year.” (p. 39)
+
+#### EXCL_TOTAL_COLECTOMY — History of total colectomy any time through the end of the measurement year.
+
+- Domain: procedure; window any time → 2025-12-31; at least one event
+
+> “Members who had colorectal cancer or a total colectomy any time during the member’s history through December 31 of the measurement year.” (p. 39)
+
+#### EXCL_PALLIATIVE_CARE — Members receiving palliative care during the measurement year.
+
+- Domain: encounter; window 2025-01-01 → 2025-12-31; at least one event
+
+> “Members receiving palliative care during the measurement year.” (p. 39)
+
+#### EXCL_HOSPICE — Members in hospice or using hospice services during the measurement year.
+
+- Domain: encounter; window 2025-01-01 → 2025-12-31; at least one event
+
+> “Members in hospice or using hospice services during the measurement year.” (p. 39)
+
+#### EXCL_ISNP_LTI — Members 66+ enrolled in an I-SNP or living long-term in an institution any time during the measurement year.
+
+- Domain: other; window 2025-01-01 → 2025-12-31; custom: Member is enrolled in an Institutional SNP (I-SNP) at any time during the measurement year OR is flagged as living long-term in an institution (LTI flag in the Monthly Membership Detail Data File) at any time during the measurement year. Applied only to members age 66 or older as of Dec 31 of the MY.
+
+> “Enrolled in an Institutional SNP (I-SNP) any time during the measurement year.
+– Living long-term in an institution any time during the measurement year as identified by the LTI flag in the Monthly Membership Detail Data File.” (p. 39)
+
+#### EXCL_FRAILTY — At least two indications of frailty with different dates of service during the measurement year.
+
+- Domain: other; window 2025-01-01 → 2025-12-31; custom: At least two services from any frailty value set (Frailty Device, Frailty Diagnosis, Frailty Encounter, Frailty Symptom) with different dates of service during the measurement year.
+
+> “At least two indications of frailty with different dates of service during the measurement year.” (p. 39)
+
+#### EXCL_ADVANCED_ILLNESS — Advanced illness during the measurement year or the year prior.
+
+- Domain: other; window 2024-01-01 → 2025-12-31; custom: During the MY or the year prior, member meets any of: (a) at least two visits from Outpatient, Observation Stay, ED, Telephone Visits, Online Assessments (e-visits/virtual check-ins), or Nonacute Inpatient Stay encounters/discharges (visit types need not match); OR (b) at least one acute inpatient encounter (Acute Inpatient) with an Advanced Illness diagnosis; OR (c) at least one acute inpatient discharge with an Advanced Illness diagnosis on the discharge claim; OR (d) a dispensed Dementia Medication.
+
+> “Any of the following during the measurement year or the year prior to the measurement year (count services that occur over both years): – At least two outpatient visits, observation visits, ED visits, telephone visits, e-visits or virtual check-ins, nonacute inpatient encounters, or nonacute inpatient discharges. Visit type need not be the same for the two visits. – At least one acute inpatient encounter with an advanced illness diagnosis. – At least one acute inpatient discharge with an advanced illness diagnosis on the discharge claim. – A dispensed dementia medication.” (p. 39)
+
+### Rate and cut points
+
+- Direction: higher is better
+- Minimum denominator: 30
+
+| Stars | Range |
 |---|---|
-| measurement_year | The calendar year being measured (e.g. 2025) |
-| measurement_period_start | January 1 of measurement_year |
-| measurement_period_end | December 31 of measurement_year |
-| anchor_date | December 31 of measurement_year (used for age calculation) |
-| numerator_lookback_start | VARIES BY EVENT TYPE — see section 6.1 / 6.2 |
-| numerator_lookback_end | December 31 of measurement_year |
-| numerator_window_note | Multiple concurrent lookback windows depending on qualifying test type: FOBT/gFOBT = 1 year; FIT-DNA (sDNA-FIT) = 3 years; Flexible Sigmoidoscopy = 5 years; CT Colonography = 5 years; Colonoscopy = 10 years |
+| 1 | < 53 % |
+| 2 | >= 53 % to < 65 % |
+| 3 | >= 65 % to < 75 % |
+| 4 | >= 75 % to < 83 % |
+| 5 | >= 83 % |
 
-> **Agent note:** This measure does NOT use a single uniform lookback window. Each qualifying event type in section 6 carries its own independently-evaluated lookback window. Do not apply a single lookback window (e.g. the 2-year window used by C01/BCS) to all event types.
+> “Cut Points: 1 Star 2 Stars 3 Stars 4 Stars 5 Stars < 53 % >= 53 % to < 65 % >= 65 % to < 75 % >= 75 % to < 83 % >= 83 %” (p. 40)
 
-### 3. Rate Formula
+### Open questions for the reviewer
 
-```
-Rate = (Numerator / Denominator) × 100
+- Enrollment criteria (continuous enrollment span, allowed gaps, anchor date) are not stated in the source; assumed standard HEDIS COL continuous enrollment (measurement year, no more than one gap, enrolled on Dec 31).
+- Numerator screening lookback windows (colonoscopy 9 years, CT colonography/flexible sigmoidoscopy 4 years, sDNA-FIT 2 years, FOBT measurement year) are not detailed in the source; assumed standard HEDIS COL timeframes.
+- Resolved: the source lists two cut-point tables; the one on the header page preceding the 'Measure: C02' title belongs to the prior measure (C01), while the table following the full C02 exclusions block (page 40) is the correct C02 table and has been applied (<53%, 53-<65%, 65-<75%, 75-<83%, >=83%).
+- Advanced illness / frailty value set memberships follow the standard HEDIS COL definition; exact component value sets for e-visits/virtual check-ins and acute inpatient discharge not individually named in source.
 
-Reported as: integer percentage, no decimal place
-```
+## Organization rules applied
 
-### 4. Star Rating Cut Points
+Organization policy the specs and SQL were built with; honour it when you interpret or extend the measure.
 
-| Star Band | Rule |
-|---|---|
-| 1 star | < 53 % |
-| 2 stars | >= 53 % to < 67 % |
-| 3 stars | >= 67 % to < 75 % |
-| 4 stars | >= 75 % to < 82 % |
-| 5 stars | >= 82 % |
-
-> Source: CMS Star Ratings Technical Notes, cms_2025.pdf, pp. 39–40. Cut points copied exactly as extracted.
-
-### 5. Denominator — Conceptual Definition
-
-**Plain language:** Medicare Advantage enrollees aged 50 to 75 as of December 31 of the measurement year who were continuously enrolled during the measurement year, with no evidence of colorectal cancer or total colectomy.
-
-> **Agent note:** Age bounds (50–75) were corrected per business request from an earlier 45–75 draft value. The 45–75 figure was NOT present in the extracted CMS Technical Notes text and was populated from domain knowledge; the current 50–75 value likewise has not been independently verified against the authoritative NCQA HEDIS MY2025 Vol 2 spec. Validate before certifying.
-
-#### 5.1 Denominator Inclusion Criteria
-
-| Concept ID | Concept Name | Rule | Required |
-|---|---|---|---|
-| DENOM_AGE | Age at anchor date | Age >= 50 AND age <= 75 as of December 31 of measurement_year | YES |
-| DENOM_PLAN_TYPE | Plan type | Medicare Advantage enrollee — includes 1876 Cost, CCP w/o SNP, CCP with SNP, CCP with Only I-SNP, MSA, PFFS. Excludes standalone PDP (per extracted reporting_requirements: PDP = No) | YES |
-| DENOM_ENROLL | Continuous enrollment | Continuously enrolled during the measurement year, allowing no more than one gap in enrollment of up to 45 days | YES |
-| DENOM_ALIVE | Vital status | Member must not have died prior to December 31 of measurement_year | YES |
-
-#### 5.2 Denominator Minimum Enrollment Threshold
-
-| Concept ID | Rule |
-|---|---|
-| DENOM_MIN_500 | Contracts with enrollment < 500 as of the July measurement_year enrollment report are excluded from this measure entirely |
-| DENOM_RELIABILITY | Contracts with enrollment >= 500 and < 1,000 AND measure score reliability < 0.7 are excluded |
-
-> **Agent note:** These thresholds apply at the contract (plan) level, not the member level. If the customer is a single-contract payer with < 500 members in the eligible cohort, flag result as BELOW_THRESHOLD and suppress the star rating.
-
-### 6. Numerator — Conceptual Definition
-
-**Plain language:** At least one qualifying colorectal cancer screening test — colonoscopy, flexible sigmoidoscopy, CT colonography, FOBT/gFOBT, or FIT-DNA (sDNA-FIT) — completed within that test's own lookback window ending December 31 of the measurement year.
-
-#### 6.1 Numerator Inclusion Events
-
-| Concept ID | Concept Name | Rule |
-|---|---|---|
-| NUM_COLONOSCOPY | Colonoscopy event | At least one colonoscopy during the 10-year lookback window |
-| NUM_SIGMOIDOSCOPY | Flexible sigmoidoscopy event | At least one flexible sigmoidoscopy during the 5-year lookback window |
-| NUM_CT_COLONOGRAPHY | CT colonography event | At least one CT colonography during the 5-year lookback window |
-| NUM_FOBT | FOBT/gFOBT event | At least one FOBT/gFOBT lab test during the 1-year lookback window |
-| NUM_FIT_DNA | FIT-DNA (sDNA-FIT) event | At least one FIT-DNA (sDNA-FIT) lab test during the 3-year lookback window |
-| NUM_DATE_WINDOW | Date of service window | Service date >= event-specific numerator_lookback_start AND <= numerator_lookback_end (December 31 of measurement_year) |
-| NUM_COUNT_RULE | Minimum event count | One qualifying event of ANY type satisfies the numerator. Multiple events, or events across multiple types, do not increase the numerator count beyond 1 per member |
-
-#### 6.2 Qualifying Event Code Sets
-
-> **Agent note — Value Set Resolution:** All qualifying event code sets below reference HEDIS MY2025 Value Set Directory (VSD) value sets by name and OID. Do NOT enumerate individual CPT/HCPCS/LOINC/SNOMED codes in Spec 1 — resolve the full code list from the certified VSD at compute time via the code system(s) declared available in Spec 2.
-
-##### Colonoscopy
-
-> Lookback window: 10 years (numerator_lookback_start = January 1 of (measurement_year − 9))
-
-**VALUE_SET_REFERENCES**
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Colonoscopy | 2.16.840.1.113883.3.464.1004.1064 | CPT, HCPCS, SNOMED CT US Edition |
-
-##### Flexible Sigmoidoscopy
-
-> Lookback window: 5 years (numerator_lookback_start = January 1 of (measurement_year − 4))
-
-**VALUE_SET_REFERENCES**
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Flexible Sigmoidoscopy | 2.16.840.1.113883.3.464.1004.1102 | CPT, HCPCS, SNOMED CT US Edition |
-
-##### CT Colonography
-
-> Lookback window: 5 years (numerator_lookback_start = January 1 of (measurement_year − 4))
-
-**VALUE_SET_REFERENCES**
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| CT Colonography | 2.16.840.1.113883.3.464.1004.1421 | CPT, LOINC, SNOMED CT US Edition |
-
-##### FOBT / gFOBT
-
-> Lookback window: 1 year (numerator_lookback_start = January 1 of measurement_year)
-
-**VALUE_SET_REFERENCES**
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| FOBT Lab Test | 2.16.840.1.113883.3.464.1004.1959 | CPT, HCPCS, LOINC, SNOMED CT US Edition |
-
-> **Agent note:** Per business request, this value set was resolved to a single code set (FOBT Lab Test) rather than the two candidate value sets (FOBT Lab Test / FOBT Test Result or Finding) previously listed. The request referenced a value set named "FOBT Last Test," which does not exist under that name in the spec or the extracted VSD; "FOBT Lab Test" was used as the closest and most plausible match. Confirm this interpretation is correct before certifying.
-
-##### FIT-DNA (sDNA-FIT)
-
-> Lookback window: 3 years (numerator_lookback_start = January 1 of (measurement_year − 2))
-
-**VALUE_SET_REFERENCES**
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| sDNA FIT Lab Test | 2.16.840.1.113883.3.464.1004.1749 | CPT, LOINC |
-
-### 7. Exclusions — Conceptual Definitions
-
-> Exclusions are applied after the denominator cohort is built and before the numerator is evaluated. Each exclusion removes members entirely.
-> Order of application: EXCL_HOSPICE → EXCL_PALLIATIVE → EXCL_ISNP → EXCL_LTI → EXCL_FRAILTY → EXCL_COLORECTAL_CA → EXCL_COLECTOMY
-
-#### 7.1 Hospice Exclusion
-
-| Concept ID | Rule |
-|---|---|
-| EXCL_HOSPICE | Exclude members enrolled in hospice OR receiving hospice services at any time during measurement_period |
-
-**VALUE_SET_REFERENCES**
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Hospice Encounter | 2.16.840.1.113883.3.464.1004.1761 | HCPCS, SNOMED CT US Edition, UBREV |
-| Hospice Intervention | 2.16.840.1.113883.3.464.1004.1762 | CPT, HCPCS, SNOMED CT US Edition |
-
-#### 7.2 Palliative Care Exclusion
-
-| Concept ID | Rule |
-|---|---|
-| EXCL_PALLIATIVE | Exclude members receiving palliative care during measurement_year |
-
-**VALUE_SET_REFERENCES**
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Palliative Care Encounter | 2.16.840.1.113883.3.464.1004.1450 | HCPCS, SNOMED CT US Edition |
-| Palliative Care Assessment | 2.16.840.1.113883.3.464.1004.2225 | SNOMED CT US Edition |
-| Palliative Care Intervention | 2.16.840.1.113883.3.464.1004.2224 | SNOMED CT US Edition |
-
-#### 7.3 Institutional SNP (I-SNP) Exclusion
-
-| Concept ID | Rule |
-|---|---|
-| EXCL_ISNP | Exclude members age >= 66 enrolled in I-SNP at any time during measurement_year |
-| age_gate | >= 66 as of anchor_date |
-| source | Plan type / SNP type indicator in enrollment or eligibility data — no HEDIS VSD value set applies |
-
-#### 7.4 Long-Term Institutional (LTI) Exclusion
-
-| Concept ID | Rule |
-|---|---|
-| EXCL_LTI | Exclude members age >= 66 with LTI flag in CMS Monthly Membership Detail File |
-| age_gate | >= 66 as of anchor_date |
-| source | External CMS file — not derivable from claims; no HEDIS VSD value set applies |
-
-#### 7.5 Frailty + Advanced Illness Exclusion
-
-> Members age >= 66 must meet BOTH frailty AND advanced illness criteria. Age gate: >= 66 as of anchor_date.
-
-##### 7.5a Frailty Criterion
-
-At least two frailty indicators on different dates during measurement_period.
-
-**VALUE_SET_REFERENCES**
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Frailty Device | 2.16.840.1.113883.3.464.1004.1530 | HCPCS |
-| Frailty Diagnosis | 2.16.840.1.113883.3.464.1004.1531 | ICD10CM, SNOMED CT US Edition |
-| Frailty Symptom | 2.16.840.1.113883.3.464.1004.1533 | ICD10CM, SNOMED CT US Edition |
-| Frailty Encounter | 2.16.840.1.113883.3.464.1004.1532 | CPT, HCPCS |
-
-##### 7.5b Advanced Illness Criterion
-
-A member meets the advanced illness criterion if they satisfy **any one** of the following three pathways:
-
-1. At least two qualifying visits with an advanced illness diagnosis on different dates during the measurement period. Qualifying visit types: outpatient, observation, ED, telephone, e-visit, nonacute inpatient.
-2. At least one acute inpatient encounter with an advanced illness diagnosis during the measurement period.
-3. Dispensed at least one dementia medication during the measurement period.
-
-**VALUE_SET_REFERENCES**
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Advanced Illness | 2.16.840.1.113883.3.464.1004.1465 | ICD10CM, SNOMED CT US Edition |
-| Acute Inpatient | TBD — pending OID lookup | TBD — expected CPT/HCPCS/UBREV/SNOMED CT US Edition |
-| Dementia Medications | TBD — pending OID lookup | TBD — expected NDC / RxNorm |
-
-> **Agent note:** Pathways 2 and 3 were added per business request to align §7.5b with the standard three-pathway NCQA HEDIS Advanced Illness criterion structure used in comparable measures (e.g., COL, BCS). Previously, Spec 1 captured only pathway 1 (two qualifying visits), which would have missed members who qualify solely via an acute inpatient stay or a dispensed dementia medication — an under-exclusion risk that would incorrectly hold frail/end-of-life members to the screening standard. This three-pathway wording has NOT been independently verified against the authoritative NCQA HEDIS MY2025 Technical Specification text for this measure and should carry the same "not verified against source" caveat as other inferred fields in this document. The "Acute Inpatient" and "Dementia Medications" value sets are placeholders (OID = TBD) pending confirmation of the correct value set names/OIDs; do not treat these as resolvable until OIDs are supplied and Spec 2/Spec 3 are updated accordingly.
-
-#### 7.6 Colorectal Cancer Diagnosis History Exclusion
-
-| Concept ID | Rule |
-|---|---|
-| EXCL_COLORECTAL_CA | Exclude members with a diagnosis of colorectal cancer at any time in the member's history through December 31 of measurement_year |
-| source_types | Claim / Condition |
-| history_window | Anytime in history |
-
-**VALUE_SET_REFERENCES**
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Colorectal Cancer | 2.16.840.1.113883.3.464.1004.1065 | ICD10CM, SNOMED CT US Edition |
-
-#### 7.7 Total Colectomy Exclusion
-
-| Concept ID | Rule |
-|---|---|
-| EXCL_COLECTOMY | Exclude members with evidence of total colectomy at any time in the member's history through December 31 of measurement_year |
-| source_types | Claim / Procedure |
-| history_window | Anytime in history |
-
-**VALUE_SET_REFERENCES**
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Total Colectomy | 2.16.840.1.113883.3.464.1004.1250 | CPT, ICD10PCS, SNOMED CT US Edition |
-
-### 8. Analytical Query Concepts
-
-| Concept ID | Concept Name | Analytical Use |
-|---|---|---|
-| AQ_AGE_TERTILE | Age tertile | Divide 50–75 range into thirds: 50–59, 60–69, 70–75 |
-| AQ_AGE_BAND_5 | 5-year age band | Standard 5-year bands: 50–54, 55–59, 60–64, 65–69, 70–75 |
-| AQ_GEOGRAPHY | Geographic segment | Zip, county, state from member address |
-| AQ_RACE_ETHNICITY | Race and ethnicity | Health equity sub-analysis |
-| AQ_PROVIDER | Attributed provider | PCP or last-touch provider for outreach targeting |
-| AQ_TREND | Time trend | Rolling monthly or quarterly rate within certified denom |
-| AQ_GAP_TO_CUT | Gap to cut point | Members needed in numerator to reach next star band |
-| AQ_OUTREACH | Outreach target list | Denominator members NOT in numerator, by AQ dimension |
-| AQ_TEST_TYPE | Screening test type mix | Distribution of numerator satisfaction across colonoscopy / sigmoidoscopy / CT colonography / FOBT / FIT-DNA, for outreach and modality-targeting analysis |
-
-> **Guardrail:** All analytical queries must operate within the certified denominator. The agent must NOT redefine eligibility criteria. All analytical output must be labeled result_type = ANALYTICAL.
+- **R002** (v1) — Rolling 12-month plan periods
+  Our plans run in rolling 12 month periods that do not strictly align with calendar years. Therefore, a member may be included in two instances of the same plan that span the measurement timeframe. Eligible members include members whose membership may have been in 1 or more plans that span the measurement timeframe. Mapping guidance: map enrollment to the segment table that holds every plan period, with plan filter values covering every qualifying plan. Never restrict enrollment to a single row, 
 
 ## Certified SQL
 
@@ -322,220 +269,338 @@ Running this as-is reproduces the certified population: one row per denominator 
 WITH
 CTE_01_MEMBERS AS (
     SELECT DISTINCT
-        patients.patient_id          AS patient_id
-        ,patients.birth_date
-        ,patients.death_date
-    FROM HEALTHCARE_EHR.patients patients
-    WHERE (EXTRACT(YEAR FROM DATE '2025-12-31') - EXTRACT(YEAR FROM patients.birth_date))
-              BETWEEN 50 AND 75                                           -- [Spec2:DENOM_AGE:MAPPED]
-      AND (patients.death_date IS NULL OR patients.death_date > DATE '2025-12-31')  -- [Spec2:DENOM_ALIVE:MAPPED]
+        p.patient_id AS patient_id
+        ,(2025 - EXTRACT(YEAR FROM p.birth_date)) AS age_at_anchor
+    FROM HEALTHCARE_EHR.patients p
+    WHERE p.birth_date >= DATE '1950-01-01'
+      AND p.birth_date <= DATE '1975-12-31'
+      AND (p.death_date IS NULL OR p.death_date > DATE '2025-12-31')
 )
-
-,CTE_02_ENROLLED AS (
-    SELECT seg.patient_id
+,CTE_ENROLL_SEGMENTS AS (
+    SELECT patient_id, seg_start, seg_end
+        ,CASE WHEN prev_end IS NULL THEN seg_start - DATE '2025-01-01'
+              ELSE seg_start - prev_end - 1 END AS gap_before
     FROM (
-        SELECT
-            pt.patient_id                                     AS patient_id
-            ,CAST(pt.start_year AT TIME ZONE 'GMT' AS DATE)         AS seg_start
-            ,CAST(pt.end_year   AT TIME ZONE 'GMT' AS DATE)         AS seg_end
-            ,CAST(pt.start_year AT TIME ZONE 'GMT' AS DATE)
-               - LAG(CAST(pt.end_year AT TIME ZONE 'GMT' AS DATE))
-                 OVER (PARTITION BY pt.patient_id
-                       ORDER BY CAST(pt.start_year AT TIME ZONE 'GMT' AS DATE)) AS gap_days
-        FROM HEALTHCARE_EHR.payer_transitions pt
-        INNER JOIN HEALTHCARE_EHR.payers py
-            ON pt.primary_payer_id = py.payer_id          -- [SN-06]
-        WHERE py.payer_type = 'GOVERNMENT'                            -- [Spec2:DENOM_PLAN_TYPE:PROXY] [SN-08]
-    ) seg
-    GROUP BY seg.patient_id
-    HAVING MIN(seg.seg_start) <= DATE '2025-01-01'
-       AND MAX(seg.seg_end)   >= DATE '2025-12-31'
-       AND SUM(CASE WHEN seg.gap_days > 0 THEN 1 ELSE 0 END) <= 1
-       AND MAX(CASE WHEN seg.gap_days > 0 THEN seg.gap_days ELSE 0 END) <= 45
-    -- [Spec2:DENOM_ENROLL:PROXY:CERTIFIED_MULTI_SEGMENT] [SN-09] [AE-13]
+        SELECT patient_id, seg_start, seg_end
+            ,MAX(seg_end) OVER (PARTITION BY patient_id ORDER BY seg_start, seg_end
+                                ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prev_end
+        FROM (
+            SELECT en.patient_id AS patient_id
+                ,CASE WHEN CAST(en.start_year AT TIME ZONE 'GMT' AS DATE) < DATE '2025-01-01' THEN DATE '2025-01-01' ELSE CAST(en.start_year AT TIME ZONE 'GMT' AS DATE) END AS seg_start
+                ,CASE WHEN CAST(en.end_year AT TIME ZONE 'GMT' AS DATE) > DATE '2025-12-31' THEN DATE '2025-12-31' ELSE CAST(en.end_year AT TIME ZONE 'GMT' AS DATE) END AS seg_end
+            FROM HEALTHCARE_EHR.payer_transitions en
+            INNER JOIN HEALTHCARE_EHR.payers pl
+                ON en.primary_payer_id = pl.payer_id
+            WHERE pl.payer IN ('Medicare')
+              AND en.start_year <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+              AND en.end_year >= TIMESTAMP '2025-01-01 00:00:00+00:00'
+        ) c
+    ) w
 )
-
+,CTE_02_ENROLLED AS (
+    SELECT patient_id
+    FROM CTE_ENROLL_SEGMENTS
+    GROUP BY patient_id
+    HAVING SUM(CASE WHEN gap_before > 0 THEN 1 ELSE 0 END) + CASE WHEN (DATE '2025-12-31' - MAX(seg_end)) > 0 THEN 1 ELSE 0 END <= 1
+       AND MAX(CASE WHEN gap_before > 0 THEN gap_before ELSE 0 END) <= 45
+       AND (DATE '2025-12-31' - MAX(seg_end)) <= 0
+)
+,E_NUM_FOBT AS (
+    SELECT t.patient_id AS patient_id, CAST(t.observation_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.observations t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1959')
+          AND vsc.measurement_year = 2025)
+      AND (category = 'laboratory')
+      AND t.observation_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00'
+      AND t.observation_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+)
+,C_NUM_FOBT AS (
+    SELECT DISTINCT patient_id
+    FROM E_NUM_FOBT
+)
+,E_NUM_SDNA_FIT AS (
+    SELECT t.patient_id AS patient_id, CAST(t.observation_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.observations t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1749')
+          AND vsc.measurement_year = 2025)
+      AND (category = 'laboratory')
+      AND t.observation_ts >= TIMESTAMP '2023-01-01 00:00:00+00:00'
+      AND t.observation_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+)
+,C_NUM_SDNA_FIT AS (
+    SELECT DISTINCT patient_id
+    FROM E_NUM_SDNA_FIT
+)
+,E_NUM_FLEX_SIG AS (
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.procedures t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1102')
+          AND vsc.measurement_year = 2025)
+      AND t.code_system = 'SNOMED-CT'
+      AND t.start_ts >= TIMESTAMP '2021-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.claim_transactions t
+    WHERE t.procedure_code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1102')
+          AND vsc.measurement_year = 2025)
+      AND t.start_ts >= TIMESTAMP '2021-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+)
+,C_NUM_FLEX_SIG AS (
+    SELECT DISTINCT patient_id
+    FROM E_NUM_FLEX_SIG
+)
+,E_NUM_CT_COLONOGRAPHY AS (
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.procedures t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1421')
+          AND vsc.measurement_year = 2025)
+      AND t.code_system = 'SNOMED-CT'
+      AND t.start_ts >= TIMESTAMP '2021-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.claim_transactions t
+    WHERE t.procedure_code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1421')
+          AND vsc.measurement_year = 2025)
+      AND t.start_ts >= TIMESTAMP '2021-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+)
+,C_NUM_CT_COLONOGRAPHY AS (
+    SELECT DISTINCT patient_id
+    FROM E_NUM_CT_COLONOGRAPHY
+)
+,E_NUM_COLONOSCOPY AS (
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.procedures t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1064')
+          AND vsc.measurement_year = 2025)
+      AND t.code_system = 'SNOMED-CT'
+      AND t.start_ts >= TIMESTAMP '2016-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.claim_transactions t
+    WHERE t.procedure_code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1064')
+          AND vsc.measurement_year = 2025)
+      AND t.start_ts >= TIMESTAMP '2016-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+)
+,C_NUM_COLONOSCOPY AS (
+    SELECT DISTINCT patient_id
+    FROM E_NUM_COLONOSCOPY
+)
+,E_EXCL_COLORECTAL_CANCER AS (
+    SELECT t.patient_id AS patient_id, t.start_date AS event_date
+    FROM HEALTHCARE_EHR.conditions t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1065')
+          AND vsc.measurement_year = 2025)
+      AND t.code_system = 'SNOMED-CT'
+      AND t.start_date <= DATE '2025-12-31'
+)
+,C_EXCL_COLORECTAL_CANCER AS (
+    SELECT DISTINCT patient_id
+    FROM E_EXCL_COLORECTAL_CANCER
+)
+,E_EXCL_TOTAL_COLECTOMY AS (
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.procedures t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1250')
+          AND vsc.measurement_year = 2025)
+      AND t.code_system = 'SNOMED-CT'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.claim_transactions t
+    WHERE t.procedure_code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1250')
+          AND vsc.measurement_year = 2025)
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+)
+,C_EXCL_TOTAL_COLECTOMY AS (
+    SELECT DISTINCT patient_id
+    FROM E_EXCL_TOTAL_COLECTOMY
+)
+,E_EXCL_PALLIATIVE_CARE AS (
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.encounters t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1450', '2.16.840.1.113883.3.464.1004.2225', '2.16.840.1.113883.3.464.1004.2224')
+          AND vsc.measurement_year = 2025)
+      AND t.start_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, t.start_date AS event_date
+    FROM HEALTHCARE_EHR.careplans t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1450', '2.16.840.1.113883.3.464.1004.2225', '2.16.840.1.113883.3.464.1004.2224')
+          AND vsc.measurement_year = 2025)
+      AND t.start_date >= DATE '2025-01-01'
+      AND t.start_date <= DATE '2025-12-31'
+)
+,C_EXCL_PALLIATIVE_CARE AS (
+    SELECT DISTINCT patient_id
+    FROM E_EXCL_PALLIATIVE_CARE
+)
+,E_EXCL_HOSPICE AS (
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.encounters t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1761', '2.16.840.1.113883.3.464.1004.1762')
+          AND vsc.measurement_year = 2025)
+      AND t.start_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, t.start_date AS event_date
+    FROM HEALTHCARE_EHR.careplans t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1761', '2.16.840.1.113883.3.464.1004.1762')
+          AND vsc.measurement_year = 2025)
+      AND t.start_date >= DATE '2025-01-01'
+      AND t.start_date <= DATE '2025-12-31'
+)
+,C_EXCL_HOSPICE AS (
+    SELECT DISTINCT patient_id
+    FROM E_EXCL_HOSPICE
+)
+,C_EXCL_ISNP_LTI AS (
+    SELECT m.patient_id FROM CTE_01_MEMBERS m WHERE 1 = 0
+)
+,C_EXCL_FRAILTY AS (
+    SELECT m.patient_id FROM CTE_01_MEMBERS m WHERE 1 = 0
+)
+,C_EXCL_ADVANCED_ILLNESS AS (
+    SELECT m.patient_id FROM CTE_01_MEMBERS m WHERE 1 = 0
+)
 ,CTE_03_DENOMINATOR AS (
-    SELECT
-        m.patient_id
-        ,m.birth_date
-        ,(EXTRACT(YEAR FROM DATE '2025-12-31') - EXTRACT(YEAR FROM m.birth_date)) AS age_at_anchor
+    SELECT m.patient_id, m.age_at_anchor
     FROM CTE_01_MEMBERS m
     INNER JOIN CTE_02_ENROLLED e
-        ON m.patient_id = e.patient_id
+        ON e.patient_id = m.patient_id
 )
-
-,CTE_04_EXCLUSIONS AS (
-    SELECT d.*
+,X_EXCL_CANCER_COLECTOMY AS (
+    SELECT d.patient_id
     FROM CTE_03_DENOMINATOR d
-
-    -- EXCL_HOSPICE — [Spec2:EXCL_HOSPICE:MAPPED] [SN-11]
-    WHERE NOT EXISTS (
-        SELECT 1
-        FROM HEALTHCARE_EHR.encounters e
-        WHERE e.patient_id = d.patient_id                  -- [SN-06]
-          AND e.encounter_class = 'hospice'
-          AND (e.start_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00' AND e.start_ts < TIMESTAMP '2026-01-01 00:00:00+00:00')        -- [SN-05]
-    )
-
-    -- EXCL_PALLIATIVE — [Spec2:EXCL_PALLIATIVE:DOMAIN_GAP:CODE_SYSTEM]
-    AND NOT EXISTS (
-        SELECT 1
-        FROM HEALTHCARE_EHR.conditions c
-        JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-          ON vsc.measurement_year = 2025 AND c.code = vsc.code                              -- [SN-07][AE-04]
-         AND vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1450',
-                                          '2.16.840.1.113883.3.464.1004.2225')
-        WHERE c.patient_id = d.patient_id
-          AND c.code_system = 'SNOMED-CT'
-          AND c.start_date BETWEEN DATE '2025-01-01' AND DATE '2025-12-31'
-    )
-    AND NOT EXISTS (
-        SELECT 1
-        FROM HEALTHCARE_EHR.procedures p
-        JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-          ON vsc.measurement_year = 2025 AND p.code = vsc.code
-         AND vsc.value_set_oid = '2.16.840.1.113883.3.464.1004.2224'
-        WHERE p.patient_id = d.patient_id
-          AND p.code_system = 'SNOMED-CT'
-          AND (p.start_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00' AND p.start_ts < TIMESTAMP '2026-01-01 00:00:00+00:00')
-    )
-
-    -- EXCL_COLORECTAL_CA — [Spec2:EXCL_COLORECTAL_CA:DOMAIN_GAP:CODE_SYSTEM] [AE-07]
-    AND NOT EXISTS (
-        SELECT 1
-        FROM HEALTHCARE_EHR.conditions c2
-        JOIN HEALTHCARE_reference.measure_value_set_codes vsc2
-          ON vsc2.measurement_year = 2025 AND c2.code = vsc2.code
-         AND vsc2.value_set_oid = '2.16.840.1.113883.3.464.1004.1065'
-        WHERE c2.patient_id = d.patient_id
-          AND c2.code_system = 'SNOMED-CT'
-          AND c2.start_date <= DATE '2025-12-31'
-    )
-
-    -- EXCL_COLECTOMY — [Spec2:EXCL_COLECTOMY:DOMAIN_GAP:CODE_SYSTEM] [AE-07]
-    AND NOT EXISTS (
-        SELECT 1
-        FROM HEALTHCARE_EHR.procedures p2
-        JOIN HEALTHCARE_reference.measure_value_set_codes vsc3
-          ON vsc3.measurement_year = 2025 AND p2.code = vsc3.code
-         AND vsc3.value_set_oid = '2.16.840.1.113883.3.464.1004.1250'
-        WHERE p2.patient_id = d.patient_id
-          AND p2.code_system = 'SNOMED-CT'
-          AND p2.start_ts < TIMESTAMP '2026-01-01 00:00:00+00:00'
-    )
+    WHERE (EXISTS (SELECT 1 FROM C_EXCL_COLORECTAL_CANCER x WHERE x.patient_id = d.patient_id)
+         OR EXISTS (SELECT 1 FROM C_EXCL_TOTAL_COLECTOMY x WHERE x.patient_id = d.patient_id))
 )
-
-,CTE_COLONOSCOPY_EVENTS AS (
-    SELECT DISTINCT pr.patient_id AS patient_id
-    FROM HEALTHCARE_EHR.procedures pr
-    JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-      ON vsc.measurement_year = 2025 AND pr.code = vsc.code
-     AND vsc.value_set_oid = '2.16.840.1.113883.3.464.1004.1064'
-    WHERE pr.code_system = 'SNOMED-CT'
-      AND (pr.start_ts >= TIMESTAMP '2016-01-01 00:00:00+00:00' AND pr.start_ts < TIMESTAMP '2026-01-01 00:00:00+00:00')
-    -- [Spec2:NUM_COLONOSCOPY:DOMAIN_GAP:CODE_SYSTEM] [AE-05]
+,X_EXCL_PALLIATIVE AS (
+    SELECT d.patient_id
+    FROM CTE_03_DENOMINATOR d
+    WHERE (EXISTS (SELECT 1 FROM C_EXCL_PALLIATIVE_CARE x WHERE x.patient_id = d.patient_id))
 )
-
-,CTE_SIGMOIDOSCOPY_EVENTS AS (
-    SELECT DISTINCT pr.patient_id AS patient_id
-    FROM HEALTHCARE_EHR.procedures pr
-    JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-      ON vsc.measurement_year = 2025 AND pr.code = vsc.code
-     AND vsc.value_set_oid = '2.16.840.1.113883.3.464.1004.1102'
-    WHERE pr.code_system = 'SNOMED-CT'
-      AND (pr.start_ts >= TIMESTAMP '2021-01-01 00:00:00+00:00' AND pr.start_ts < TIMESTAMP '2026-01-01 00:00:00+00:00')
-    -- [Spec2:NUM_SIGMOIDOSCOPY:DOMAIN_GAP:CODE_SYSTEM] [AE-05]
+,X_EXCL_HOSPICE_RULE AS (
+    SELECT d.patient_id
+    FROM CTE_03_DENOMINATOR d
+    WHERE (EXISTS (SELECT 1 FROM C_EXCL_HOSPICE x WHERE x.patient_id = d.patient_id))
 )
-
-,CTE_CT_COLONOGRAPHY_EVENTS AS (
-    SELECT DISTINCT pr.patient_id AS patient_id
-    FROM HEALTHCARE_EHR.procedures pr
-    JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-      ON vsc.measurement_year = 2025 AND pr.code = vsc.code
-     AND vsc.value_set_oid = '2.16.840.1.113883.3.464.1004.1421'
-    WHERE pr.code_system = 'SNOMED-CT'
-      AND (pr.start_ts >= TIMESTAMP '2021-01-01 00:00:00+00:00' AND pr.start_ts < TIMESTAMP '2026-01-01 00:00:00+00:00')
-    -- [Spec2:NUM_CT_COLONOGRAPHY:DOMAIN_GAP:CODE_SYSTEM] [AE-05]
+,X_EXCL_INSTITUTIONAL AS (
+    SELECT d.patient_id
+    FROM CTE_03_DENOMINATOR d
+    WHERE d.age_at_anchor >= 66
+      AND (EXISTS (SELECT 1 FROM C_EXCL_ISNP_LTI x WHERE x.patient_id = d.patient_id))
 )
-
-,CTE_FOBT_EVENTS AS (
-    SELECT DISTINCT ob.patient_id AS patient_id
-    FROM HEALTHCARE_EHR.observations ob
-    JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-      ON vsc.measurement_year = 2025 AND ob.code = vsc.code
-     AND vsc.value_set_oid = '2.16.840.1.113883.3.464.1004.1959'
-    WHERE (ob.observation_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00' AND ob.observation_ts < TIMESTAMP '2026-01-01 00:00:00+00:00')
-    -- [Spec2:NUM_FOBT:MAPPED] [AE-05]
+,X_EXCL_FRAILTY_ADV_ILLNESS AS (
+    SELECT d.patient_id
+    FROM CTE_03_DENOMINATOR d
+    WHERE d.age_at_anchor >= 66
+      AND EXISTS (SELECT 1 FROM C_EXCL_FRAILTY x WHERE x.patient_id = d.patient_id)
+      AND EXISTS (SELECT 1 FROM C_EXCL_ADVANCED_ILLNESS x WHERE x.patient_id = d.patient_id)
 )
-
-,CTE_FITDNA_EVENTS AS (
-    SELECT DISTINCT ob.patient_id AS patient_id
-    FROM HEALTHCARE_EHR.observations ob
-    JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-      ON vsc.measurement_year = 2025 AND ob.code = vsc.code
-     AND vsc.value_set_oid = '2.16.840.1.113883.3.464.1004.1749'
-    WHERE (ob.observation_ts >= TIMESTAMP '2023-01-01 00:00:00+00:00' AND ob.observation_ts < TIMESTAMP '2026-01-01 00:00:00+00:00')
-    -- [Spec2:NUM_FIT_DNA:MAPPED] [AE-05]
+,CTE_04_EXCLUSIONS AS (
+    SELECT d.patient_id, d.age_at_anchor
+    FROM CTE_03_DENOMINATOR d
+    WHERE NOT EXISTS (SELECT 1 FROM X_EXCL_CANCER_COLECTOMY x WHERE x.patient_id = d.patient_id)
+      AND NOT EXISTS (SELECT 1 FROM X_EXCL_PALLIATIVE x WHERE x.patient_id = d.patient_id)
+      AND NOT EXISTS (SELECT 1 FROM X_EXCL_HOSPICE_RULE x WHERE x.patient_id = d.patient_id)
+      AND NOT EXISTS (SELECT 1 FROM X_EXCL_INSTITUTIONAL x WHERE x.patient_id = d.patient_id)
+      AND NOT EXISTS (SELECT 1 FROM X_EXCL_FRAILTY_ADV_ILLNESS x WHERE x.patient_id = d.patient_id)
 )
-
-,CTE_QUALIFYING_EVENTS AS (
-    SELECT DISTINCT patient_id
-    FROM (
-        SELECT patient_id FROM CTE_COLONOSCOPY_EVENTS
-        UNION ALL
-        SELECT patient_id FROM CTE_SIGMOIDOSCOPY_EVENTS
-        UNION ALL
-        SELECT patient_id FROM CTE_CT_COLONOGRAPHY_EVENTS
-        UNION ALL
-        SELECT patient_id FROM CTE_FOBT_EVENTS
-        UNION ALL
-        SELECT patient_id FROM CTE_FITDNA_EVENTS
-    ) all_events
-    -- [Spec2:NUM_COUNT_RULE:MAPPED]
-)
-
 ,CTE_05_NUMERATOR AS (
-    SELECT
-        d.patient_id
-        ,CASE WHEN q.patient_id IS NOT NULL THEN 1 ELSE 0 END AS in_numerator
+    SELECT d.patient_id
     FROM CTE_04_EXCLUSIONS d
-    LEFT JOIN CTE_QUALIFYING_EVENTS q
-        ON d.patient_id = q.patient_id              -- [AE-01] LEFT JOIN + IS NOT NULL
+    WHERE (EXISTS (SELECT 1 FROM C_NUM_FOBT x WHERE x.patient_id = d.patient_id)
+         OR EXISTS (SELECT 1 FROM C_NUM_SDNA_FIT x WHERE x.patient_id = d.patient_id)
+         OR EXISTS (SELECT 1 FROM C_NUM_FLEX_SIG x WHERE x.patient_id = d.patient_id)
+         OR EXISTS (SELECT 1 FROM C_NUM_CT_COLONOGRAPHY x WHERE x.patient_id = d.patient_id)
+         OR EXISTS (SELECT 1 FROM C_NUM_COLONOSCOPY x WHERE x.patient_id = d.patient_id))
 )
-
 ,CTE_06_RESULT AS (
-    SELECT DISTINCT
-        n.patient_id AS member_id
-        ,n.in_numerator     AS in_numerator
-    FROM CTE_05_NUMERATOR n
+    SELECT d.patient_id AS member_id
+        ,CASE WHEN n.patient_id IS NOT NULL THEN 1 ELSE 0 END AS in_numerator
+    FROM CTE_04_EXCLUSIONS d
+    LEFT JOIN CTE_05_NUMERATOR n
+        ON n.patient_id = d.patient_id
 )
-
-SELECT
-    member_id
-    ,in_numerator
-FROM CTE_06_RESULT;
+SELECT member_id, in_numerator FROM CTE_06_RESULT
 ```
 
 ## Spine structure
 
 The spine is the certified SQL from the top through `CTE_05_NUMERATOR`. Columns each CTE exposes (never select a column not listed):
 
-- `CTE_01_MEMBERS`(birth_date, death_date, patient_id)
+- `CTE_01_MEMBERS`(age_at_anchor, patient_id)
+- `CTE_ENROLL_SEGMENTS`(gap_before, patient_id, seg_end, seg_start)
 - `CTE_02_ENROLLED`(patient_id)
-- `CTE_03_DENOMINATOR`(age_at_anchor, birth_date, patient_id)
-- `CTE_04_EXCLUSIONS`(age_at_anchor, birth_date, patient_id)
-- `CTE_COLONOSCOPY_EVENTS`(patient_id)
-- `CTE_SIGMOIDOSCOPY_EVENTS`(patient_id)
-- `CTE_CT_COLONOGRAPHY_EVENTS`(patient_id)
-- `CTE_FOBT_EVENTS`(patient_id)
-- `CTE_FITDNA_EVENTS`(patient_id)
-- `CTE_QUALIFYING_EVENTS`(patient_id)
-- `CTE_05_NUMERATOR`(in_numerator, patient_id)
+- `E_NUM_FOBT`(event_date, patient_id)
+- `C_NUM_FOBT`(patient_id)
+- `E_NUM_SDNA_FIT`(event_date, patient_id)
+- `C_NUM_SDNA_FIT`(patient_id)
+- `E_NUM_FLEX_SIG`(event_date, patient_id)
+- `C_NUM_FLEX_SIG`(patient_id)
+- `E_NUM_CT_COLONOGRAPHY`(event_date, patient_id)
+- `C_NUM_CT_COLONOGRAPHY`(patient_id)
+- `E_NUM_COLONOSCOPY`(event_date, patient_id)
+- `C_NUM_COLONOSCOPY`(patient_id)
+- `E_EXCL_COLORECTAL_CANCER`(event_date, patient_id)
+- `C_EXCL_COLORECTAL_CANCER`(patient_id)
+- `E_EXCL_TOTAL_COLECTOMY`(event_date, patient_id)
+- `C_EXCL_TOTAL_COLECTOMY`(patient_id)
+- `E_EXCL_PALLIATIVE_CARE`(event_date, patient_id)
+- `C_EXCL_PALLIATIVE_CARE`(patient_id)
+- `E_EXCL_HOSPICE`(event_date, patient_id)
+- `C_EXCL_HOSPICE`(patient_id)
+- `C_EXCL_ISNP_LTI`(patient_id)
+- `C_EXCL_FRAILTY`(patient_id)
+- `C_EXCL_ADVANCED_ILLNESS`(patient_id)
+- `CTE_03_DENOMINATOR`(age_at_anchor, patient_id)
+- `X_EXCL_CANCER_COLECTOMY`(patient_id)
+- `X_EXCL_PALLIATIVE`(patient_id)
+- `X_EXCL_HOSPICE_RULE`(patient_id)
+- `X_EXCL_INSTITUTIONAL`(patient_id)
+- `X_EXCL_FRAILTY_ADV_ILLNESS`(patient_id)
+- `CTE_04_EXCLUSIONS`(age_at_anchor, patient_id)
+- `CTE_05_NUMERATOR`(patient_id)
 
 Member key: `patient_id`
 
-**Rate model:** `CTE_05_NUMERATOR` is member-grain: one row per DENOMINATOR member (columns: in_numerator, patient_id) with a 0/1 `in_numerator` flag. Read FROM `CTE_05_NUMERATOR`; denominator = COUNT(DISTINCT patient_id); numerator = SUM(in_numerator).
+**Rate model:** `CTE_05_NUMERATOR` is ONLY the DISTINCT set of NUMERATOR members (columns: patient_id). It has NO denominator and NO `in_numerator` column. For this measure: read FROM the eligible-denominator CTE `CTE_04_EXCLUSIONS` (aliased d); LEFT JOIN `CTE_05_NUMERATOR` num ON d.patient_id = num.patient_id; derive the flag with CASE WHEN num.patient_id IS NOT NULL THEN 1 ELSE 0 END; denominator = COUNT(DISTINCT d.patient_id); numerator = SUM(that flag).
 
 ## Writing analytical queries
 
@@ -549,7 +614,7 @@ Assemble: certified spine verbatim, then your tail (`, extra_cte AS (...)` and a
 - **Never invent numbers.** Certified rate, star band and cut points come from this file. Gap-to-next-star math uses only the cut points above.
 - **Questions that redefine the measure** (different age range, codes, enrollment, exclusions) are scenario analysis, not analytics. Say so instead of altering the certified logic.
 - **Reconcile:** an overall rate computed from your tail must equal the certified denominator, numerator and rate.
-- Validate with `EXPLAIN` before running anything large and check that it reads "N partitions", not "all partitions", on the big tables. Use `TOP n` while exploring."""
+- Validate with `EXPLAIN` before running anything large and check that it reads "N partitions", not "all partitions", on the big tables. Use `TOP n` while exploring.
 
 Example questions this supports:
 - Rate by age band, gender, race, county or other member attribute on the spine, with the gap to the next star band.
@@ -569,6 +634,7 @@ Example questions this supports:
 
 - `CASE WHEN EXISTS (...)` is illegal (error 3771). Use a `LEFT JOIN` and test `IS NOT NULL`.
 - Never wrap a partitioning or filter column in a function. `*_ts` columns are `TIMESTAMP WITH TIME ZONE` and are the RANGE_N partitioning key on the large tables (observations, procedures, ...). `CAST(col AT TIME ZONE 'GMT' AS DATE) BETWEEN d1 AND d2` is legal but non-sargable: it scans every yearly partition. Filter with a half-open timestamp range instead: `col >= TIMESTAMP 'yyyy-mm-dd 00:00:00+00:00' AND col < TIMESTAMP '<day after d2> 00:00:00+00:00'`. Keep `CAST(col AT TIME ZONE 'GMT' AS DATE)` for SELECT lists and grouping only. DATE columns (`*_date`) compare directly to DATE literals; never use `AT TIME ZONE` on a DATE (error 5407).
+- Filter ages with sargable birth-date bounds on the bare column. Age as of Dec 31 of the measurement year is `MY - birth year`, so `age >= N` → `birth_date <= DATE '<MY-N>-12-31'` and `age <= N` → `birth_date >= DATE '<MY-N>-01-01'`. Never put `EXTRACT(YEAR FROM birth_date)`, `MONTHS_BETWEEN` or date arithmetic on `birth_date` in a WHERE/ON/HAVING; computing age in the SELECT list or a `CASE WHEN` age band is fine.
 - `NTILE` is not supported. Use `CASE WHEN` bands or `QUANTILE(n, col)`.
 - Wrap rate denominators in `NULLIFZERO()`; no `ORDER BY` inside CTEs.
 - Never wrap a join key in `TRIM()` (or any function): it defeats primary-index, row-hash and partition use. Join columns directly. `patient_id` and `encounter_id` are stored trimmed. `TRIM()` is fine on a column compared with a literal (a filter, not a join).
@@ -576,46 +642,13 @@ Example questions this supports:
 - Dates in the certified SQL are literals for the measurement year; keep them when reusing the spine.
 
 Reference (configuration) tables used by the certified SQL:
-REFERENCE (CONFIGURATION) TABLE DATA DICTIONARY — database HEALTHCARE_reference:
-The value sets live in THREE tables. Their columns are FIXED — use exactly these:
-
-- HEALTHCARE_reference.measure_value_set_codes   ← THE CODES ARE HERE. Columns:
-      value_set_oid, value_set_name, value_set_version (DATE), code, code_desc,
-      code_system, measurement_year (INTEGER)
-- HEALTHCARE_reference.measure_value_sets        ← value-set HEADER ONLY — HAS NO `code` COLUMN. Columns:
-      measure_id, measurement_year, measure_name, value_set_name, value_set_oid
-- HEALTHCARE_reference.measure_to_value_set      ← approved concept→value-set map (per measure/year). Columns:
-      measure_id, measure_component, concept_id, value_set_oid, lookback_years,
-      lookback_note, measurement_year, applies_to_age_min, applies_to_age_max, notes
-
-MEDICATION LISTS (drug-based concepts) live in the parallel trio — same shape:
-- HEALTHCARE_reference.measure_medication_list_codes ← THE DRUG CODES ARE HERE. Columns:
-      medication_list_oid, medication_list_name, code, code_system (RxNorm/NDC),
-      generic_name, brand_name, measurement_year (INTEGER)
-- HEALTHCARE_reference.measure_to_medication_list    ← approved concept→medication-list map. Columns mirror
-      measure_to_value_set with `medication_list_oid` in place of `value_set_oid`.
-A concept whose RESOLVED CODE SETS are RxNorm/NDC is a MEDICATION concept: join it to the
-customer's MEDICATIONS / pharmacy table's drug-code column — NOT procedures/conditions.
-
-CRITICAL: codes are in HEALTHCARE_reference.measure_value_set_codes (clinical) / HEALTHCARE_reference.measure_medication_list_codes
-(drug). NEVER select or join `code` from HEALTHCARE_reference.measure_value_sets — it does not have that column
-(Error 5628).
-
-YEAR-SCOPING (mandatory): all three tables carry measurement_year. The SAME OID can
-hold a DIFFERENT code list per year, so EVERY join to measure_value_set_codes MUST
-also filter measurement_year = <YEAR> — otherwise codes from multiple years union
-together and the measure is wrong.
-
-CODE RESOLUTION — two allowed patterns:
-1. PREFERRED: use the literal codes under "=== RESOLVED CODE SETS ===" as IN-lists.
-2. If a value set is too large to inline, JOIN to the codes table by OID + year:
-       JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-         ON clinical.code = vsc.code
-        AND vsc.value_set_oid = '<value_set_oid from Spec 3>'
-        AND vsc.measurement_year = <YEAR>
-   or resolve every OID for a concept via HEALTHCARE_reference.measure_to_value_set first:
-       JOIN HEALTHCARE_reference.measure_to_value_set mt
-         ON mt.measure_id='<MID>' AND mt.measurement_year=<YEAR> AND mt.concept_id='<CONCEPT>'
-       JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-         ON vsc.value_set_oid = mt.value_set_oid
-        AND vsc.measurement_year = mt.measurement_year
+REFERENCE TABLES — database HEALTHCARE_reference:
+- HEALTHCARE_reference.measure_value_set_codes: value_set_oid, value_set_name, code, code_desc, code_system,
+  measurement_year. THE CODES ARE HERE. Always filter measurement_year; never filter
+  code_system with a customer label.
+- HEALTHCARE_reference.measure_value_sets: measure_id, measurement_year, measure_name, value_set_name,
+  value_set_oid (header only — no code column).
+- HEALTHCARE_reference.measure_to_value_set: measure_id, measurement_year, measure_component, concept_id,
+  value_set_oid, value_set_name (approved concept → OID map).
+- HEALTHCARE_reference.measure_medication_list_codes / measure_to_medication_list: the drug-list equivalents
+  (medication_list_oid in place of value_set_oid).

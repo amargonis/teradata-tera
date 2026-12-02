@@ -10,12 +10,12 @@ description: >-
 
 # C01 — Breast Cancer Screening (2025)
 
-Percent of female Medicare Advantage enrollees who had a mammogram to screen for breast cancer in the past two years
+The percentage of women MA enrollees 50 to 74 years of age as of December 31 of the measurement year who had a mammogram to screen for breast cancer in the past two years.
 
 - **Program:** STARS  |  **Measurement year:** 2025
 - **Customer data:** database `HEALTHCARE_EHR`; **reference database:** `HEALTHCARE_reference`
-- **Source tables:** `HEALTHCARE_EHR.conditions`, `HEALTHCARE_EHR.observations`, `HEALTHCARE_EHR.patients`, `HEALTHCARE_EHR.payer_transitions`, `HEALTHCARE_EHR.payers`, `HEALTHCARE_EHR.procedures`, `HEALTHCARE_reference.measure_value_set_codes`
-- **Exported:** 2026-11-02 from the Star Ratings measure automation app. The SQL below was generated, validated with Teradata `EXPLAIN`, and approved by a human reviewer.
+- **Source tables:** `HEALTHCARE_EHR.claim_transactions`, `HEALTHCARE_EHR.conditions`, `HEALTHCARE_EHR.devices`, `HEALTHCARE_EHR.encounters`, `HEALTHCARE_EHR.imaging_studies`, `HEALTHCARE_EHR.observations`, `HEALTHCARE_EHR.patients`, `HEALTHCARE_EHR.payer_transitions`, `HEALTHCARE_EHR.payers`, `HEALTHCARE_EHR.procedures`, `HEALTHCARE_reference.measure_value_set_codes`
+- **Exported:** 2026-12-02 from the Star Ratings measure automation app. The SQL below was generated, validated with Teradata `EXPLAIN`, and approved by a human reviewer.
 
 ## How to use this skill
 
@@ -30,459 +30,514 @@ Run all SQL with `base_readQuery` (Teradata dialect: `TOP n`, not `LIMIT`).
 
 | Item | Value |
 |---|---|
-| Certified rate | 5.37% |
-| Star band | not assigned |
-| Denominator | 10000 |
-| Numerator | 537 |
-| Run time | 2026-07-20 20:54:57 |
+| Certified rate | 10.79% |
+| Star band | 1 |
+| Denominator | 4440 |
+| Numerator | 479 |
+| Run time | 2026-11-23 15:31:36 |
 
 ### Star cut points
 
-- 1 star: < 53 %
-- 2 stars: >= 53 % to < 67 %
-- 3 stars: >= 67 % to < 75 %
-- 4 stars: >= 75 % to < 82 %
-- 5 stars: >= 82 %
+- 1 Star: < 53 %
+- 2 Stars: >= 53 % to < 67 %
+- 3 Stars: >= 67 % to < 75 %
+- 4 Stars: >= 75 % to < 82 %
+- 5 Stars: >= 82 %
+
+## Population funnel (QA at SQL build)
+
+Members at each stage of the certified SQL when it was built. Use it to reconcile any breakdown you produce.
+
+| Stage | Members |
+|---|---|
+| Members (age, gender, alive) | 12,033 |
+| Enrolled (plan type, continuity) | 35,861 |
+| Denominator | 4,497 |
+| After exclusions | 4,440 |
+| Numerator | 479 |
+
+Rate from the funnel (numerator / after exclusions): 10.79%.
+
+Denominator members matching each exclusion rule (a member can match several):
+
+- EXCL_HOSPICE_RULE: 57 — Hospice or hospice services any time during the measurement year.
+- EXCL_PALLIATIVE_RULE: 0 — Palliative care any time during the measurement year.
+- EXCL_INSTITUTIONAL_RULE: 0 — Members 66+ enrolled in an I-SNP or living long-term in an institution any time during the measurement year.
+- EXCL_FRAILTY_ADV_ILLNESS_RULE: 0 — Members 66+ with at least two frailty indications AND at least two advanced illness encounters during the measurement year.
+- EXCL_BILATERAL_MASTECTOMY_RULE: 0 — Bilateral mastectomy or history of bilateral mastectomy any time through December 31 of the measurement year.
+
+Denominator members with each concept's qualifying event:
+
+- NUM_MAMMOGRAM: 509
+- EXCL_HOSPICE: 57
+- EXCL_PALLIATIVE: 0
+- EXCL_ISNP: 0
+- EXCL_LTI: 0
+- EXCL_FRAILTY: 0
+- EXCL_ADVANCED_ILLNESS: 0
+- EXCL_BILATERAL_MASTECTOMY: 0
+- EXCL_MASTECTOMY_BOTH_SIDES: 0
+
+QA flags raised when the SQL was built:
+
+- **WARN** RATE_ONE_STAR: Rate 10.8% is in the 1-star band (< 53) — check numerator windows and mappings
 
 ## Measure definition (Spec 1, approved)
 
-## Spec 1 — Measure Concept Specification
-## C01 · Breast Cancer Screening (BCS)
-
----
-
-### 1. Measure Summary
-
 | Field | Value |
 |---|---|
-| description | Percent of female Medicare Advantage enrollees who had a mammogram to screen for breast cancer in the past two years |
-| direction | Higher is better |
-| weighting_category | Process Measure |
-| weighting_value | 1 |
-| statistical_method | Clustering |
-| case_mix_adjusted | No |
-| display_format | Percentage with no decimal place |
-| meaningful_measure | Wellness and Prevention |
-| primary_data_source | HEDIS |
-| data_source_category | Health and Drug Plans |
+| Measure | C01 |
+| Program | STARS |
+| Measurement year | 2025 |
+| Status | ACTIVE |
+| Version | 2 |
+| Grain | member |
+| Source | stars_2025.pdf |
 
-> **Agent note (data discrepancy):** The extracted `label_for_stars`/`description` field states "aged 52-74," while the extracted `metric` field (the authoritative rate definition) states "50 to 74 years of age." This spec uses the metric definition (age 50–74) as authoritative, consistent with published HEDIS BCS age criteria. Flag this discrepancy if source documents are re-extracted in future measurement years.
+The percentage of women MA enrollees 50 to 74 years of age as of December 31 of the measurement year who had a mammogram to screen for breast cancer in the past two years.
 
-### 2. Measurement Period
+### Denominator
 
-| Concept | Rule |
+- **Age** (as of 2025-12-31): 50–74
+- **Gender**: F
+- **Alive at end of period**: yes
+- **Plan types**: Medicare Advantage
+- **Enrollment**: continuous through 2024–2025; up to 1 gap(s) of ≤ 45 days per year; enrolled on Dec 31
+
+> “The percentage of women MA enrollees 50 to 74 years of age (denominator) as of December 31 of the measurement year who had a mammogram to screen for breast cancer in the past two years (numerator).” (p. 37)
+
+### Numerator
+
+Member is compliant if **any** of: NUM_MAMMOGRAM
+
+### Exclusions
+
+- **EXCL_HOSPICE_RULE** — Hospice or hospice services any time during the measurement year.: any of EXCL_HOSPICE
+
+> “Members in hospice or using hospice services any time during the measurement period.” (p. 37)
+
+- **EXCL_PALLIATIVE_RULE** — Palliative care any time during the measurement year.: any of EXCL_PALLIATIVE
+
+> “Members receiving palliative care any time during the measurement period.” (p. 37)
+
+- **EXCL_INSTITUTIONAL_RULE** — Members 66+ enrolled in an I-SNP or living long-term in an institution any time during the measurement year.: any of EXCL_ISNP, EXCL_LTI (ages ≥ 66)
+
+> “Medicare members 66 years of age and older as of December 31 of the measurement year who meet either of the following: – Enrolled in an Institutional SNP (I-SNP) any time during the measurement year. – Living long-term in an institution any time during the measurement year” (p. 37)
+
+- **EXCL_FRAILTY_ADV_ILLNESS_RULE** — Members 66+ with at least two frailty indications AND at least two advanced illness encounters during the measurement year.: all of EXCL_FRAILTY, EXCL_ADVANCED_ILLNESS (ages ≥ 66)
+
+> “Members 66 years of age and older as of December 31 of the measurement year with frailty and advanced illness during the measurement year. Members must meet BOTH of the following frailty and advanced illness criteria to be excluded” (p. 37)
+
+- **EXCL_BILATERAL_MASTECTOMY_RULE** — Bilateral mastectomy or history of bilateral mastectomy any time through December 31 of the measurement year.: any of EXCL_BILATERAL_MASTECTOMY, EXCL_MASTECTOMY_BOTH_SIDES
+
+> “Members who had a bilateral mastectomy or both right and left unilateral mastectomies any time during the member’s history through December 31 of the measurement year.” (p. 37)
+
+### Concepts
+
+| Concept | Component | Kind | Window | Rule | Value sets |
+|---|---|---|---|---|---|
+| NUM_MAMMOGRAM | NUMERATOR | event | 2024-01-01 → 2025-12-31 | at least one event | Mammography (2.16.840.1.113883.3.464.1004.1168) |
+| EXCL_HOSPICE | EXCLUSION | event | 2025-01-01 → 2025-12-31 | at least one event | Hospice Encounter (2.16.840.1.113883.3.464.1004.1761); Hospice Intervention (2.16.840.1.113883.3.464.1004.1762) |
+| EXCL_PALLIATIVE | EXCLUSION | event | 2025-01-01 → 2025-12-31 | at least one event | Palliative Care Encounter (2.16.840.1.113883.3.464.1004.1450); Palliative Care Assessment (2.16.840.1.113883.3.464.1004.2225); Palliative Care Intervention (2.16.840.1.113883.3.464.1004.2224) |
+| EXCL_ISNP | EXCLUSION | custom | 2025-01-01 → 2025-12-31 | custom: Member enrolled in an Institutional SNP (I-SNP) any time during the measurement year, identified from plan enrollment data. | — |
+| EXCL_LTI | EXCLUSION | custom | 2025-01-01 → 2025-12-31 | custom: Member has an LTI (long-term institutional) flag in the Monthly Membership Detail Data File any time during the measurement year. Use the run date of the file to determine if a member had an LTI flag during the measurement year. | — |
+| EXCL_FRAILTY | EXCLUSION | event | 2025-01-01 → 2025-12-31 | ≥ 2 events on different dates | Frailty Device (2.16.840.1.113883.3.464.1004.1530); Frailty Diagnosis (2.16.840.1.113883.3.464.1004.1531); Frailty Encounter (2.16.840.1.113883.3.464.1004.1532); Frailty Symptom (2.16.840.1.113883.3.464.1004.1533) |
+| EXCL_ADVANCED_ILLNESS | EXCLUSION | custom | 2025-01-01 → 2025-12-31 | custom: At least two encounters (outpatient, observation, ED, telephone visit, e-visit/virtual check-in, nonacute inpatient encounter, or nonacute inpatient discharge) on different dates of service during the measurement year, each carrying an Advanced Illness diagnosis. Visit type need not be the same for the two visits. | Advanced Illness (2.16.840.1.113883.3.464.1004.1465); Outpatient (2.16.840.1.113883.3.464.1004.1202); Observation Stay (2.16.840.1.113883.3.464.1004.1461); ED (2.16.840.1.113883.3.464.1004.1086); Telephone Visits (2.16.840.1.113883.3.464.1004.1246); Online Assessments (2.16.840.1.113883.3.464.1004.1446); Nonacute Inpatient Stay (2.16.840.1.113883.3.464.1004.1398) |
+| EXCL_BILATERAL_MASTECTOMY | EXCLUSION | event | any time → 2025-12-31 | at least one event | Bilateral Mastectomy (2.16.840.1.113883.3.464.1004.1042); History of Bilateral Mastectomy (2.16.840.1.113883.3.464.1004.1331) |
+| EXCL_MASTECTOMY_BOTH_SIDES | EXCLUSION | custom | any time → 2025-12-31 | custom: Member excluded if there is evidence of mastectomy/absence on BOTH the left side (unilateral mastectomy with left-side modifier, left unilateral mastectomy, or absence of left breast) AND the right side (unilateral mastectomy with right-side modifier, right unilateral mastectomy, or absence of right breast), on the same or different dates of service, any time through December 31 of the measurement year. | Unilateral Mastectomy (2.16.840.1.113883.3.464.1004.1256); Clinical Unilateral Mastectomy (2.16.840.1.113883.3.464.1004.1948); Unilateral Mastectomy Left (2.16.840.1.113883.3.464.1004.1334); Unilateral Mastectomy Right (2.16.840.1.113883.3.464.1004.1335); Absence of Left Breast (2.16.840.1.113883.3.464.1004.1329); Absence of Right Breast (2.16.840.1.113883.3.464.1004.1330) |
+
+#### NUM_MAMMOGRAM — A mammogram to screen for breast cancer during the measurement year or the year prior to the measurement year.
+
+- Domain: procedure; window 2024-01-01 → 2025-12-31; at least one event
+- Notes: Past two years = MY and the year prior to MY.
+
+> “who had a mammogram to screen for breast cancer in the past two years (numerator).” (p. 37)
+
+#### EXCL_HOSPICE — Members in hospice or using hospice services any time during the measurement year.
+
+- Domain: encounter; window 2025-01-01 → 2025-12-31; at least one event
+
+> “Members in hospice or using hospice services any time during the measurement period.” (p. 37)
+
+#### EXCL_PALLIATIVE — Members receiving palliative care any time during the measurement year.
+
+- Domain: encounter; window 2025-01-01 → 2025-12-31; at least one event
+
+> “Members receiving palliative care any time during the measurement period.” (p. 37)
+
+#### EXCL_ISNP — Enrolled in an Institutional SNP (I-SNP) any time during the measurement year (for members 66+).
+
+- Domain: other; window 2025-01-01 → 2025-12-31; custom: Member enrolled in an Institutional SNP (I-SNP) any time during the measurement year, identified from plan enrollment data.
+
+> “Enrolled in an Institutional SNP (I-SNP) any time during the measurement year.” (p. 37)
+
+#### EXCL_LTI — Living long-term in an institution any time during the measurement year as identified by the LTI flag (for members 66+).
+
+- Domain: other; window 2025-01-01 → 2025-12-31; custom: Member has an LTI (long-term institutional) flag in the Monthly Membership Detail Data File any time during the measurement year. Use the run date of the file to determine if a member had an LTI flag during the measurement year.
+
+> “Living long-term in an institution any time during the measurement year as identified by the LTI flag in the Monthly Membership Detail Data File.” (p. 37)
+
+#### EXCL_FRAILTY — At least two indications of frailty with different dates of service during the measurement year.
+
+- Domain: other; window 2025-01-01 → 2025-12-31; ≥ 2 events on different dates
+
+> “At least two indications of frailty with different dates of service during the measurement period.” (p. 37)
+
+#### EXCL_ADVANCED_ILLNESS — At least two outpatient, observation, ED, telephone, e-visit/virtual check-in, or nonacute inpatient encounters/discharges on different dates of service, each with an advanced illness diagnosis.
+
+- Domain: diagnosis; window 2025-01-01 → 2025-12-31; custom: At least two encounters (outpatient, observation, ED, telephone visit, e-visit/virtual check-in, nonacute inpatient encounter, or nonacute inpatient discharge) on different dates of service during the measurement year, each carrying an Advanced Illness diagnosis. Visit type need not be the same for the two visits.
+
+> “At least two outpatient visits, observation visits, ED visits, telephone visits, e-visits or virtual check-ins, or nonacute inpatient encounters or nonacute inpatient discharges on different dates of service, with an advanced illness diagnosis.” (p. 37)
+
+#### EXCL_BILATERAL_MASTECTOMY — Bilateral mastectomy or history of bilateral mastectomy any time through December 31 of the measurement year.
+
+- Domain: procedure; window any time → 2025-12-31; at least one event
+- Notes: Bilateral mastectomy, unilateral mastectomy with bilateral modifier, two unilateral mastectomies with bilateral modifier, and history of bilateral mastectomy all meet this criterion.
+
+> “Members who had a bilateral mastectomy or both right and left unilateral mastectomies any time during the member’s history through December 31 of the measurement year.” (p. 37)
+
+#### EXCL_MASTECTOMY_BOTH_SIDES — Any combination of procedures/diagnoses indicating a mastectomy on both the left and right side (same or different dates of service).
+
+- Domain: procedure; window any time → 2025-12-31; custom: Member excluded if there is evidence of mastectomy/absence on BOTH the left side (unilateral mastectomy with left-side modifier, left unilateral mastectomy, or absence of left breast) AND the right side (unilateral mastectomy with right-side modifier, right unilateral mastectomy, or absence of right breast), on the same or different dates of service, any time through December 31 of the measurement year.
+
+> “Any combination of the following that indicate a mastectomy on both the left and right side on the same or on different dates of service” (p. 37)
+
+### Rate and cut points
+
+- Direction: higher is better
+- Minimum denominator: 30
+
+| Stars | Range |
 |---|---|
-| measurement_year | The calendar year being measured (e.g. 2023) |
-| measurement_period_start | January 1 of measurement_year |
-| measurement_period_end | December 31 of measurement_year |
-| anchor_date | December 31 of measurement_year (used for age calculation) |
-| numerator_lookback_start | January 1 of (measurement_year − 1) |
-| numerator_lookback_end | December 31 of measurement_year |
-| numerator_window_note | Two full calendar years: prior year and measurement year ("past two years" per metric definition) |
+| 1 | < 53 % |
+| 2 | >= 53 % to < 67 % |
+| 3 | >= 67 % to < 75 % |
+| 4 | >= 75 % to < 82 % |
+| 5 | >= 82 % |
 
-### 3. Rate Formula
+> “General Trend: Higher is better” (p. 39)
 
-```
-Rate = (Numerator / Denominator) × 100
+### Open questions for the reviewer
 
-Reported as: percentage with no decimal place
-```
+- Enrollment criteria (continuous enrollment span, allowed gaps, anchor date) are not stated in the source text; assumed standard NCQA HEDIS BCS: continuous enrollment for the MY and the year prior to the MY, allowing one gap of up to 45 days per year, enrolled on December 31 of the MY.
+- The metric states ages 50-74 while the Description states 52-74; used the Metric's 50-74 for the denominator age range.
+- Advanced illness frailty criterion combines encounter value sets with the Advanced Illness diagnosis value set across two visits; modeled as custom. The precise encounter value sets to use (e.g. e-visit/virtual check-in handled via Online Assessments) should be confirmed against the HEDIS value set directory.
+- Mastectomy both-sides logic requires left+right modifier combinations that are not fully representable by single value sets; modeled as custom and should be verified against the HEDIS BCS exclusion specification.
 
-### 4. Star Rating Cut Points
+## Organization rules applied
 
-| Star Band | Rule |
-|---|---|
-| 1 star | < 53 % |
-| 2 stars | >= 53 % to < 67 % |
-| 3 stars | >= 67 % to < 75 % |
-| 4 stars | >= 75 % to < 82 % |
-| 5 stars | >= 82 % |
+Organization policy the specs and SQL were built with; honour it when you interpret or extend the measure.
 
-> Source: CMS Star Ratings Technical Notes, 2025 (measurement year 2023 data). Cut points change annually — always pull from the correct year's Technical Notes.
-
-### 5. Denominator — Conceptual Definition
-
-**Plain language:** Female Medicare Advantage enrollees aged 50 to 74 as of December 31 of the measurement year who were continuously enrolled and alive through the measurement period.
-
-#### 5.1 Denominator Inclusion Criteria
-
-| Concept ID | Concept Name | Rule | Required |
-|---|---|---|---|
-| DENOM_GENDER | Member sex | Female | YES |
-| DENOM_AGE | Age at anchor date | Age >= 50 AND age <= 74 as of December 31 of measurement_year | YES |
-| DENOM_PLAN_TYPE | Plan type | Medicare Advantage (MA) enrollee — per reporting_requirements table (1876 Cost, CCP w/o SNP, CCP with SNP, CCP with Only I-SNP, MSA, PFFS). Excludes standalone PDP | YES |
-| DENOM_ENROLL | Continuous enrollment | Enrolled for the full measurement year (January 1 – December 31) | YES |
-| DENOM_ALIVE | Vital status | Member must not have died prior to December 31 of measurement_year | YES |
-
-#### 5.2 Denominator Minimum Enrollment Threshold
-
-| Concept ID | Rule |
-|---|---|
-| DENOM_MIN_500 | Contracts whose enrollment was less than 500 as of the July measurement_year enrollment report are excluded from this measure entirely |
-| DENOM_RELIABILITY | Contracts whose enrollment was >= 500 and < 1,000 as of the July report AND measure score reliability < 0.7 are excluded |
-
-> **Agent note:** These thresholds apply at the contract (plan) level, not the member level. If the customer is a single-contract payer with < 500 members in the eligible cohort, flag result as BELOW_THRESHOLD and suppress the star rating.
-
-### 6. Numerator — Conceptual Definition
-
-**Plain language:** At least one mammogram to screen for breast cancer during the past two years (January 1 of the year prior to the measurement year through December 31 of the measurement year).
-
-#### 6.1 Numerator Inclusion Events
-
-| Concept ID | Concept Name | Rule |
-|---|---|---|
-| NUM_MAMMOGRAM | Mammogram event | At least one qualifying mammogram service during the numerator lookback window |
-| NUM_DATE_WINDOW | Date of service window | Service date >= numerator_lookback_start AND <= numerator_lookback_end |
-| NUM_COUNT_RULE | Minimum event count | One qualifying event satisfies the numerator. Multiple events do not increase the numerator count beyond 1 per member |
-
-#### 6.2 Qualifying Event Code Sets
-
-##### Mammogram
-
-> Lookback window: two calendar years (prior year + measurement year)
-
-**VALUE_SET_REFERENCES**
-
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Mammography | 2.16.840.1.113883.3.464.1004.1168 | CPT, LOINC, SNOMED CT US Edition |
-
-> **Agent note:** Both screening and diagnostic mammograms are captured within the "Mammography" value set and both satisfy the numerator event requirement per HEDIS BCS specifications. Do not restrict to screening-only codes.
-
-### 7. Exclusions — Conceptual Definitions
-
-> Exclusions are applied after the denominator cohort is built and before the numerator is evaluated. Each exclusion removes members from the denominator entirely.
-> Order of application: EXCL_HOSPICE → EXCL_PALLIATIVE → EXCL_ISNP → EXCL_LTI → EXCL_FRAILTY → EXCL_MASTECTOMY
-
-#### 7.1 Hospice Exclusion
-
-| Concept ID | Rule |
-|---|---|
-| EXCL_HOSPICE | Exclude members in hospice or using hospice services any time during the measurement_period |
-| source_types | Encounter · Claim · Enrollment flag |
-
-**VALUE_SET_REFERENCES**
-
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Hospice Encounter | 2.16.840.1.113883.3.464.1004.1761 | HCPCS, SNOMED CT US Edition, UBREV |
-| Hospice Intervention | 2.16.840.1.113883.3.464.1004.1762 | CPT, HCPCS, SNOMED CT US Edition |
-
-#### 7.2 Palliative Care Exclusion
-
-| Concept ID | Rule |
-|---|---|
-| EXCL_PALLIATIVE | Exclude members receiving palliative care any time during the measurement_period |
-| source_types | Encounter/claim with palliative care code · Palliative flag |
-
-**VALUE_SET_REFERENCES**
-
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Palliative Care Encounter | 2.16.840.1.113883.3.464.1004.1450 | HCPCS, SNOMED CT US Edition |
-| Palliative Care Assessment | 2.16.840.1.113883.3.464.1004.2225 | SNOMED CT US Edition |
-| Palliative Care Intervention | 2.16.840.1.113883.3.464.1004.2224 | SNOMED CT US Edition |
-
-#### 7.3 Institutional SNP (I-SNP) Exclusion
-
-| Concept ID | Rule |
-|---|---|
-| EXCL_ISNP | Exclude members age >= 66 as of December 31 of measurement_year who were enrolled in an Institutional SNP (I-SNP) at any time during the measurement_year |
-| age_gate | >= 66 as of anchor_date |
-| source | Plan type / SNP type indicator in enrollment or eligibility data — not a HEDIS clinical value set |
-
-#### 7.4 Long-Term Institutional (LTI) Exclusion
-
-| Concept ID | Rule |
-|---|---|
-| EXCL_LTI | Exclude members age >= 66 as of December 31 of measurement_year with an LTI flag in the CMS Monthly Membership Detail Data File at any time during the measurement_year. Use the run date of the file to determine LTI status. |
-| age_gate | >= 66 as of anchor_date |
-| source | External CMS Monthly Membership Detail Data File — not derivable from claims |
-
-#### 7.5 Frailty + Advanced Illness Exclusion
-
-> Members age >= 66 as of December 31 of measurement_year must meet BOTH the frailty criterion AND the advanced illness criterion during the measurement_year to be excluded.
-
-##### 7.5a Frailty Criterion
-
-| Concept ID | Rule |
-|---|---|
-| EXCL_FRAILTY | At least two indications of frailty with different dates of service during the measurement_period |
-
-**VALUE_SET_REFERENCES**
-
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Frailty Device | 2.16.840.1.113883.3.464.1004.1530 | HCPCS |
-| Frailty Diagnosis | 2.16.840.1.113883.3.464.1004.1531 | ICD10CM, SNOMED CT US Edition |
-| Frailty Encounter | 2.16.840.1.113883.3.464.1004.1532 | CPT, HCPCS |
-| Frailty Symptom | 2.16.840.1.113883.3.464.1004.1533 | ICD10CM, SNOMED CT US Edition |
-
-##### 7.5b Advanced Illness Criterion
-
-| Concept ID | Rule |
-|---|---|
-| EXCL_ADVANCED_ILLNESS | At least two qualifying visits with an advanced illness diagnosis, on different dates of service, during the measurement_year. Visit type need not be the same for both visits. |
-
-**Qualifying Visit Types:** Outpatient visit · Observation visit · Emergency department visit · Telephone visit · e-visit/virtual check-in · Nonacute inpatient encounter · Nonacute inpatient discharge
-
-**VALUE_SET_REFERENCES**
-
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Advanced Illness | 2.16.840.1.113883.3.464.1004.1465 | ICD10CM, SNOMED CT US Edition |
-
-#### 7.6 Bilateral Mastectomy Exclusion
-
-> Exclude members with evidence of bilateral mastectomy (or both right and left unilateral mastectomies) at any time in the member's history through December 31 of the measurement_year. Any one of the following patterns satisfies the exclusion:
-
-| Concept ID | Pattern |
-|---|---|
-| EXCL_MAST_BILAT | Bilateral mastectomy procedure code (any date in history) |
-| EXCL_MAST_MOD_B | Unilateral mastectomy with a bilateral modifier (same procedure) |
-| EXCL_MAST_2_BILAT | Two unilateral mastectomy procedures each found with a bilateral modifier (same procedure) |
-| EXCL_MAST_RL | Unilateral mastectomy with right-side modifier + unilateral mastectomy with left-side modifier (same or different dates) |
-| EXCL_MAST_ABSENT | Absence of left breast + absence of right breast (same or different dates) |
-| EXCL_MAST_L_R | Left unilateral mastectomy (any date) + right unilateral mastectomy (any date) |
-| EXCL_MAST_HIST | History of bilateral mastectomy diagnosis code |
-
-**VALUE_SET_REFERENCES**
-
-| Value Set Name | OID | Code Systems |
-|---|---|---|
-| Bilateral Mastectomy | 2.16.840.1.113883.3.464.1004.1042 | ICD10PCS, SNOMED CT US Edition |
-| Unilateral Mastectomy | 2.16.840.1.113883.3.464.1004.1256 | CPT |
-| Unilateral Mastectomy Left | 2.16.840.1.113883.3.464.1004.1334 | ICD10PCS, SNOMED CT US Edition |
-| Unilateral Mastectomy Right | 2.16.840.1.113883.3.464.1004.1335 | ICD10PCS, SNOMED CT US Edition |
-| Clinical Unilateral Mastectomy | 2.16.840.1.113883.3.464.1004.1948 | SNOMED CT US Edition |
-| Absence of Left Breast | 2.16.840.1.113883.3.464.1004.1329 | ICD10CM, SNOMED CT US Edition |
-| Absence of Right Breast | 2.16.840.1.113883.3.464.1004.1330 | ICD10CM, SNOMED CT US Edition |
-| History of Bilateral Mastectomy | 2.16.840.1.113883.3.464.1004.1331 | ICD10CM, SNOMED CT US Edition |
-
-> **Agent note:** CPT modifiers LT (left), RT (right), and 50 (bilateral) applied to Unilateral Mastectomy procedure codes are required to distinguish laterality patterns (EXCL_MAST_MOD_B, EXCL_MAST_2_BILAT, EXCL_MAST_RL). If Spec 2 does not map claim modifiers, flag as MISSING and record gap_flag = MISSING:CLAIM_MODIFIER.
-
-### 8. Analytical Query Concepts
-
-| Concept ID | Concept Name | Analytical Use |
-|---|---|---|
-| AQ_AGE_TERTILE | Age tertile | Divide 50–74 range into thirds: 50–57, 58–65, 66–74 |
-| AQ_AGE_BAND_5 | 5-year age band | Standard 5-year bands: 50–54, 55–59, 60–64, 65–69, 70–74 |
-| AQ_GEOGRAPHY | Geographic segment | Zip code, county, state — from member address |
-| AQ_RACE_ETHNICITY | Race and ethnicity | For health equity analysis |
-| AQ_PROVIDER | Attributed provider | PCP or attributed provider for outreach targeting |
-| AQ_TREND | Time trend | Rolling monthly or quarterly rate within the certified denominator |
-| AQ_GAP_TO_CUT | Gap to cut point | Members needed in numerator to reach next star band |
-| AQ_OUTREACH | Outreach target list | Denominator members NOT in numerator, segmented by AQ dimension |
-| AQ_TEST_TYPE | Screening modality | Not applicable for this measure — single modality (Mammography). Retained for schema parity with COL-type measures. |
-
-> **Guardrail:** All analytical queries must operate on the certified denominator population. The analytical agent MUST NOT redefine eligibility criteria (age bounds, sex, enrollment rules, exclusions). All analytical results must be labeled result_type = ANALYTICAL, never CERTIFIED.
+- **R002** (v1) — Rolling 12-month plan periods
+  Our plans run in rolling 12 month periods that do not strictly align with calendar years. Therefore, a member may be included in two instances of the same plan that span the measurement timeframe. Eligible members include members whose membership may have been in 1 or more plans that span the measurement timeframe. Mapping guidance: map enrollment to the segment table that holds every plan period, with plan filter values covering every qualifying plan. Never restrict enrollment to a single row, 
 
 ## Certified SQL
 
 Running this as-is reproduces the certified population: one row per denominator member (`member_id`, `in_numerator`).
 
 ```sql
-WITH CTE_01_MEMBERS AS (
+WITH
+CTE_01_MEMBERS AS (
     SELECT DISTINCT
-         p.patient_id   AS patient_id                                      -- [SN-04]
-        ,p.birth_date
-        ,p.gender
-        ,p.death_date
+        p.patient_id AS patient_id
+        ,(2025 - EXTRACT(YEAR FROM p.birth_date)) AS age_at_anchor
     FROM HEALTHCARE_EHR.patients p
-    WHERE p.gender = 'F'                                                                       -- [Spec2:DENOM_GENDER:MAPPED]
-      AND (EXTRACT(YEAR FROM DATE '2025-12-31') - EXTRACT(YEAR FROM p.birth_date)) BETWEEN 50 AND 74  -- [Spec2:DENOM_AGE:MAPPED]
-      AND (p.death_date IS NULL OR p.death_date > DATE '2025-12-31')                            -- [Spec2:DENOM_ALIVE:MAPPED]
+    WHERE p.birth_date >= DATE '1951-01-01'
+      AND p.birth_date <= DATE '1975-12-31'
+      AND p.gender = 'F'
+      AND (p.death_date IS NULL OR p.death_date > DATE '2025-12-31')
 )
-
-,CTE_02A_SEGMENTS AS (
-    SELECT DISTINCT
-         pt.patient_id                                   AS patient_id
-        ,CAST(pt.start_year AT TIME ZONE 'GMT' AS DATE)         AS seg_start   -- [SN-03]
-        ,CAST(pt.end_year   AT TIME ZONE 'GMT' AS DATE)         AS seg_end     -- [SN-03]
-    FROM HEALTHCARE_EHR.payer_transitions pt
-    INNER JOIN HEALTHCARE_EHR.payers py
-        ON pt.primary_payer_id = py.payer_id                       -- [SN-04] [SC-COL-FIX]
-    WHERE py.payer_type <> 'NO_INSURANCE'                                     -- [Spec2:DENOM_PLAN_TYPE:PROXY]
-      AND CAST(pt.start_year AT TIME ZONE 'GMT' AS DATE) <= DATE '2025-12-31'
-      AND CAST(pt.end_year   AT TIME ZONE 'GMT' AS DATE) >= DATE '2025-01-01'
+,CTE_ENROLL_SEGMENTS AS (
+    SELECT patient_id, seg_start, seg_end
+        ,CASE WHEN prev_end IS NULL THEN seg_start - DATE '2024-01-01'
+              ELSE seg_start - prev_end - 1 END AS gap_before
+    FROM (
+        SELECT patient_id, seg_start, seg_end
+            ,MAX(seg_end) OVER (PARTITION BY patient_id ORDER BY seg_start, seg_end
+                                ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS prev_end
+        FROM (
+            SELECT en.patient_id AS patient_id
+                ,CASE WHEN CAST(en.start_year AT TIME ZONE 'GMT' AS DATE) < DATE '2024-01-01' THEN DATE '2024-01-01' ELSE CAST(en.start_year AT TIME ZONE 'GMT' AS DATE) END AS seg_start
+                ,CASE WHEN CAST(en.end_year AT TIME ZONE 'GMT' AS DATE) > DATE '2025-12-31' THEN DATE '2025-12-31' ELSE CAST(en.end_year AT TIME ZONE 'GMT' AS DATE) END AS seg_end
+            FROM HEALTHCARE_EHR.payer_transitions en
+            INNER JOIN HEALTHCARE_EHR.payers pl
+                ON en.primary_payer_id = pl.payer_id
+            WHERE pl.payer IN ('Medicare')
+              AND en.start_year <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+              AND en.end_year >= TIMESTAMP '2024-01-01 00:00:00+00:00'
+        ) c
+    ) w
 )
-
-,CTE_02B_ORDERED AS (
-    SELECT patient_id, seg_start, seg_end,
-           LAG(seg_end) OVER (PARTITION BY patient_id ORDER BY seg_start) AS prev_end
-    FROM CTE_02A_SEGMENTS
-)
-
-,CTE_02C_GRP AS (
-    SELECT patient_id, seg_start, seg_end,
-           SUM(CASE WHEN prev_end IS NULL OR seg_start > prev_end + INTERVAL '1' DAY
-                    THEN 1 ELSE 0 END)
-               OVER (PARTITION BY patient_id ORDER BY seg_start ROWS UNBOUNDED PRECEDING) AS island_id
-    FROM CTE_02B_ORDERED
-)
-
-,CTE_02D_MERGED AS (
-    SELECT patient_id, island_id, MIN(seg_start) AS island_start, MAX(seg_end) AS island_end
-    FROM CTE_02C_GRP
-    GROUP BY patient_id, island_id
-)
-
 ,CTE_02_ENROLLED AS (
-    SELECT DISTINCT patient_id AS patient_id                               -- [Spec2:DENOM_ENROLL:MAPPED] [SN-07]
-    FROM CTE_02D_MERGED
-    WHERE island_start <= DATE '2025-01-01'
-      AND island_end   >= DATE '2025-12-31'
+    SELECT patient_id
+    FROM CTE_ENROLL_SEGMENTS
+    GROUP BY patient_id
+    HAVING SUM(CASE WHEN gap_before > 0 THEN 1 ELSE 0 END) + CASE WHEN (DATE '2025-12-31' - MAX(seg_end)) > 0 THEN 1 ELSE 0 END <= 2
+       AND MAX(CASE WHEN gap_before > 0 THEN gap_before ELSE 0 END) <= 45
+       AND (DATE '2025-12-31' - MAX(seg_end)) <= 0
 )
-
+,E_NUM_MAMMOGRAM AS (
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.procedures t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1168')
+          AND vsc.measurement_year = 2025)
+      AND t.code_system = 'SNOMED-CT'
+      AND t.start_ts >= TIMESTAMP '2024-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.claim_transactions t
+    WHERE t.procedure_code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1168')
+          AND vsc.measurement_year = 2025)
+      AND t.start_ts >= TIMESTAMP '2024-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, CAST(t.study_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.imaging_studies t
+    WHERE t.procedure_code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1168')
+          AND vsc.measurement_year = 2025)
+      AND t.study_ts >= TIMESTAMP '2024-01-01 00:00:00+00:00'
+      AND t.study_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+)
+,C_NUM_MAMMOGRAM AS (
+    SELECT DISTINCT patient_id
+    FROM E_NUM_MAMMOGRAM
+)
+,E_EXCL_HOSPICE AS (
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.encounters t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1761', '2.16.840.1.113883.3.464.1004.1762')
+          AND vsc.measurement_year = 2025)
+      AND t.start_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.procedures t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1761', '2.16.840.1.113883.3.464.1004.1762')
+          AND vsc.measurement_year = 2025)
+      AND t.code_system = 'SNOMED-CT'
+      AND t.start_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+)
+,C_EXCL_HOSPICE AS (
+    SELECT DISTINCT patient_id
+    FROM E_EXCL_HOSPICE
+)
+,E_EXCL_PALLIATIVE AS (
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.encounters t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1450', '2.16.840.1.113883.3.464.1004.2225', '2.16.840.1.113883.3.464.1004.2224')
+          AND vsc.measurement_year = 2025)
+      AND t.start_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.procedures t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1450', '2.16.840.1.113883.3.464.1004.2225', '2.16.840.1.113883.3.464.1004.2224')
+          AND vsc.measurement_year = 2025)
+      AND t.code_system = 'SNOMED-CT'
+      AND t.start_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, CAST(t.observation_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.observations t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1450', '2.16.840.1.113883.3.464.1004.2225', '2.16.840.1.113883.3.464.1004.2224')
+          AND vsc.measurement_year = 2025)
+      AND t.observation_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00'
+      AND t.observation_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+)
+,C_EXCL_PALLIATIVE AS (
+    SELECT DISTINCT patient_id
+    FROM E_EXCL_PALLIATIVE
+)
+,C_EXCL_ISNP AS (
+    SELECT m.patient_id FROM CTE_01_MEMBERS m WHERE 1 = 0
+)
+,C_EXCL_LTI AS (
+    SELECT m.patient_id FROM CTE_01_MEMBERS m WHERE 1 = 0
+)
+,E_EXCL_FRAILTY AS (
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.devices t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1530', '2.16.840.1.113883.3.464.1004.1531', '2.16.840.1.113883.3.464.1004.1532', '2.16.840.1.113883.3.464.1004.1533')
+          AND vsc.measurement_year = 2025)
+      AND t.start_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, t.start_date AS event_date
+    FROM HEALTHCARE_EHR.conditions t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1530', '2.16.840.1.113883.3.464.1004.1531', '2.16.840.1.113883.3.464.1004.1532', '2.16.840.1.113883.3.464.1004.1533')
+          AND vsc.measurement_year = 2025)
+      AND t.code_system = 'SNOMED-CT'
+      AND t.start_date >= DATE '2025-01-01'
+      AND t.start_date <= DATE '2025-12-31'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.encounters t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1530', '2.16.840.1.113883.3.464.1004.1531', '2.16.840.1.113883.3.464.1004.1532', '2.16.840.1.113883.3.464.1004.1533')
+          AND vsc.measurement_year = 2025)
+      AND t.start_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, CAST(t.observation_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.observations t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1530', '2.16.840.1.113883.3.464.1004.1531', '2.16.840.1.113883.3.464.1004.1532', '2.16.840.1.113883.3.464.1004.1533')
+          AND vsc.measurement_year = 2025)
+      AND t.observation_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00'
+      AND t.observation_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+)
+,C_EXCL_FRAILTY AS (
+    SELECT patient_id
+    FROM E_EXCL_FRAILTY
+    GROUP BY patient_id
+    HAVING COUNT(DISTINCT event_date) >= 2
+)
+,C_EXCL_ADVANCED_ILLNESS AS (
+    SELECT m.patient_id FROM CTE_01_MEMBERS m WHERE 1 = 0
+)
+,E_EXCL_BILATERAL_MASTECTOMY AS (
+    SELECT t.patient_id AS patient_id, CAST(t.start_ts AT TIME ZONE 'GMT' AS DATE) AS event_date
+    FROM HEALTHCARE_EHR.procedures t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1042', '2.16.840.1.113883.3.464.1004.1331')
+          AND vsc.measurement_year = 2025)
+      AND t.code_system = 'SNOMED-CT'
+      AND t.start_ts <  TIMESTAMP '2026-01-01 00:00:00+00:00'
+    UNION ALL
+    SELECT t.patient_id AS patient_id, t.start_date AS event_date
+    FROM HEALTHCARE_EHR.conditions t
+    WHERE t.code IN (
+        SELECT vsc.code FROM HEALTHCARE_reference.measure_value_set_codes vsc
+        WHERE vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1042', '2.16.840.1.113883.3.464.1004.1331')
+          AND vsc.measurement_year = 2025)
+      AND t.code_system = 'SNOMED-CT'
+      AND t.start_date <= DATE '2025-12-31'
+)
+,C_EXCL_BILATERAL_MASTECTOMY AS (
+    SELECT DISTINCT patient_id
+    FROM E_EXCL_BILATERAL_MASTECTOMY
+)
+,C_EXCL_MASTECTOMY_BOTH_SIDES AS (
+    SELECT m.patient_id FROM CTE_01_MEMBERS m WHERE 1 = 0
+)
 ,CTE_03_DENOMINATOR AS (
-    SELECT
-         m.patient_id
-        ,m.birth_date
-        ,(EXTRACT(YEAR FROM DATE '2025-12-31') - EXTRACT(YEAR FROM m.birth_date)) AS age_at_anchor
+    SELECT m.patient_id, m.age_at_anchor
     FROM CTE_01_MEMBERS m
     INNER JOIN CTE_02_ENROLLED e
-        ON m.patient_id = e.patient_id                               -- [SN-04]
+        ON e.patient_id = m.patient_id
 )
-
-,CTE_04_EXCLUSIONS AS (
-    SELECT d.*
+,X_EXCL_HOSPICE_RULE AS (
+    SELECT d.patient_id
     FROM CTE_03_DENOMINATOR d
-    WHERE NOT EXISTS (
-        SELECT 1 FROM HEALTHCARE_EHR.procedures pr
-        INNER JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-            ON vsc.measurement_year = 2025 AND pr.code = vsc.code AND vsc.code_system = 'SNOMED CT US Edition'
-           AND vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1761','2.16.840.1.113883.3.464.1004.1762')
-        WHERE pr.patient_id = d.patient_id
-          AND (pr.start_ts >= TIMESTAMP '2025-01-01 00:00:00+00:00' AND pr.start_ts < TIMESTAMP '2026-01-01 00:00:00+00:00')
-    )                                                                              -- [Spec2:EXCL_HOSPICE:DOMAIN_GAP]
-    AND NOT EXISTS (
-        SELECT 1 FROM HEALTHCARE_EHR.conditions co
-        INNER JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-            ON vsc.measurement_year = 2025 AND co.code = vsc.code AND vsc.code_system = 'SNOMED CT US Edition'
-           AND vsc.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1761','2.16.840.1.113883.3.464.1004.1762')
-        WHERE co.patient_id = d.patient_id
-          AND co.start_date <= DATE '2025-12-31'
-          AND (co.end_date IS NULL OR co.end_date >= DATE '2025-01-01')
-    )                                                                              -- [Spec2:EXCL_HOSPICE:DOMAIN_GAP]
-    AND NOT EXISTS (
-        SELECT 1 FROM HEALTHCARE_EHR.conditions co2
-        INNER JOIN HEALTHCARE_reference.measure_value_set_codes vsc2
-            ON vsc2.measurement_year = 2025 AND co2.code = vsc2.code AND vsc2.code_system = 'SNOMED CT US Edition'
-           AND vsc2.value_set_oid IN
-               ('2.16.840.1.113883.3.464.1004.1450','2.16.840.1.113883.3.464.1004.2225','2.16.840.1.113883.3.464.1004.2224')
-        WHERE co2.patient_id = d.patient_id
-          AND co2.start_date <= DATE '2025-12-31'
-          AND (co2.end_date IS NULL OR co2.end_date >= DATE '2025-01-01')
-    )                                                                              -- [Spec2:EXCL_PALLIATIVE:DOMAIN_GAP]
-    -- EXCL_ISNP omitted — [Spec2:EXCL_ISNP:MISSING]
-    -- EXCL_LTI  omitted — [Spec2:EXCL_LTI:MISSING]
-    AND NOT (
-        d.age_at_anchor >= 66                                                     -- [Spec1:§7.3/7.4/7.5 age gate]
-        AND (SELECT COUNT(DISTINCT co3.start_date) FROM HEALTHCARE_EHR.conditions co3
-             INNER JOIN HEALTHCARE_reference.measure_value_set_codes vsc3
-                 ON vsc3.measurement_year = 2025 AND co3.code = vsc3.code AND vsc3.code_system = 'SNOMED CT US Edition'
-                AND vsc3.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1531','2.16.840.1.113883.3.464.1004.1533')
-             WHERE co3.patient_id = d.patient_id
-               AND co3.start_date BETWEEN DATE '2025-01-01' AND DATE '2025-12-31') >= 2
-        AND (SELECT COUNT(DISTINCT co4.start_date) FROM HEALTHCARE_EHR.conditions co4
-             INNER JOIN HEALTHCARE_reference.measure_value_set_codes vsc4
-                 ON vsc4.measurement_year = 2025 AND co4.code = vsc4.code AND vsc4.code_system = 'SNOMED CT US Edition'
-                AND vsc4.value_set_oid = '2.16.840.1.113883.3.464.1004.1465'
-             WHERE co4.patient_id = d.patient_id
-               AND co4.start_date BETWEEN DATE '2025-01-01' AND DATE '2025-12-31') >= 2
-    )                                                                              -- [Spec2:EXCL_FRAILTY:DOMAIN_GAP]
-    AND NOT EXISTS (
-        SELECT 1 FROM HEALTHCARE_EHR.conditions co5
-        INNER JOIN HEALTHCARE_reference.measure_value_set_codes vsc5
-            ON vsc5.measurement_year = 2025 AND co5.code = vsc5.code AND vsc5.code_system = 'SNOMED CT US Edition'
-           AND vsc5.value_set_oid IN ('2.16.840.1.113883.3.464.1004.1042','2.16.840.1.113883.3.464.1004.1331')
-        WHERE co5.patient_id = d.patient_id AND co5.start_date <= DATE '2025-12-31'
-    )                                                                              -- [Spec2:EXCL_MASTECTOMY:DOMAIN_GAP]
-    AND NOT (
-        EXISTS (SELECT 1 FROM HEALTHCARE_EHR.conditions coL
-                INNER JOIN HEALTHCARE_reference.measure_value_set_codes vscL
-                    ON vscL.measurement_year = 2025 AND coL.code = vscL.code AND vscL.code_system = 'SNOMED CT US Edition'
-                   AND vscL.value_set_oid = '2.16.840.1.113883.3.464.1004.1334'
-                WHERE coL.patient_id = d.patient_id AND coL.start_date <= DATE '2025-12-31')
-        AND EXISTS (SELECT 1 FROM HEALTHCARE_EHR.conditions coR
-                INNER JOIN HEALTHCARE_reference.measure_value_set_codes vscR
-                    ON vscR.measurement_year = 2025 AND coR.code = vscR.code AND vscR.code_system = 'SNOMED CT US Edition'
-                   AND vscR.value_set_oid = '2.16.840.1.113883.3.464.1004.1335'
-                WHERE coR.patient_id = d.patient_id AND coR.start_date <= DATE '2025-12-31')
-    )                                                                              -- [Spec2:EXCL_MASTECTOMY:DOMAIN_GAP] EXCL_MAST_L_R
-    AND NOT (
-        EXISTS (SELECT 1 FROM HEALTHCARE_EHR.conditions coAL
-                INNER JOIN HEALTHCARE_reference.measure_value_set_codes vscAL
-                    ON vscAL.measurement_year = 2025 AND coAL.code = vscAL.code AND vscAL.code_system = 'SNOMED CT US Edition'
-                   AND vscAL.value_set_oid = '2.16.840.1.113883.3.464.1004.1329'
-                WHERE coAL.patient_id = d.patient_id)
-        AND EXISTS (SELECT 1 FROM HEALTHCARE_EHR.conditions coAR
-                INNER JOIN HEALTHCARE_reference.measure_value_set_codes vscAR
-                    ON vscAR.measurement_year = 2025 AND coAR.code = vscAR.code AND vscAR.code_system = 'SNOMED CT US Edition'
-                   AND vscAR.value_set_oid = '2.16.840.1.113883.3.464.1004.1330'
-                WHERE coAR.patient_id = d.patient_id)
-    )                                                                              -- [Spec2:EXCL_MASTECTOMY:DOMAIN_GAP] EXCL_MAST_ABSENT
-    -- EXCL_MAST_MOD_B / EXCL_MAST_2_BILAT / EXCL_MAST_RL omitted — [Spec2:EXCL_MAST_MOD_B/2_BILAT/RL:MISSING] (SN-05)
+    WHERE (EXISTS (SELECT 1 FROM C_EXCL_HOSPICE x WHERE x.patient_id = d.patient_id))
 )
-
-,CTE_MAMMO_EVENTS AS (
-    SELECT DISTINCT pr.patient_id AS patient_id
-    FROM HEALTHCARE_EHR.procedures pr
-    INNER JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-        ON vsc.measurement_year = 2025 AND pr.code = vsc.code AND vsc.code_system = 'SNOMED CT US Edition'
-       AND vsc.value_set_oid = '2.16.840.1.113883.3.464.1004.1168'          -- [Spec2:NUM_MAMMOGRAM:MAPPED]
-    WHERE (pr.start_ts >= TIMESTAMP '2024-01-01 00:00:00+00:00' AND pr.start_ts < TIMESTAMP '2026-01-01 00:00:00+00:00')  -- [Spec2:NUM_DATE_WINDOW:MAPPED]
-
-    UNION
-
-    SELECT DISTINCT ob.patient_id AS patient_id
-    FROM HEALTHCARE_EHR.observations ob
-    INNER JOIN HEALTHCARE_reference.measure_value_set_codes vsc2
-        ON vsc2.measurement_year = 2025 AND ob.code = vsc2.code AND vsc2.code_system = 'LOINC'
-       AND vsc2.value_set_oid = '2.16.840.1.113883.3.464.1004.1168'         -- [Spec2:NUM_MAMMOGRAM:MAPPED]
-    WHERE (ob.observation_ts >= TIMESTAMP '2024-01-01 00:00:00+00:00' AND ob.observation_ts < TIMESTAMP '2026-01-01 00:00:00+00:00')  -- [Spec2:NUM_DATE_WINDOW:MAPPED]
+,X_EXCL_PALLIATIVE_RULE AS (
+    SELECT d.patient_id
+    FROM CTE_03_DENOMINATOR d
+    WHERE (EXISTS (SELECT 1 FROM C_EXCL_PALLIATIVE x WHERE x.patient_id = d.patient_id))
 )
-
+,X_EXCL_INSTITUTIONAL_RULE AS (
+    SELECT d.patient_id
+    FROM CTE_03_DENOMINATOR d
+    WHERE d.age_at_anchor >= 66
+      AND (EXISTS (SELECT 1 FROM C_EXCL_ISNP x WHERE x.patient_id = d.patient_id)
+         OR EXISTS (SELECT 1 FROM C_EXCL_LTI x WHERE x.patient_id = d.patient_id))
+)
+,X_EXCL_FRAILTY_ADV_ILLNESS_RULE AS (
+    SELECT d.patient_id
+    FROM CTE_03_DENOMINATOR d
+    WHERE d.age_at_anchor >= 66
+      AND EXISTS (SELECT 1 FROM C_EXCL_FRAILTY x WHERE x.patient_id = d.patient_id)
+      AND EXISTS (SELECT 1 FROM C_EXCL_ADVANCED_ILLNESS x WHERE x.patient_id = d.patient_id)
+)
+,X_EXCL_BILATERAL_MASTECTOMY_RULE AS (
+    SELECT d.patient_id
+    FROM CTE_03_DENOMINATOR d
+    WHERE (EXISTS (SELECT 1 FROM C_EXCL_BILATERAL_MASTECTOMY x WHERE x.patient_id = d.patient_id)
+         OR EXISTS (SELECT 1 FROM C_EXCL_MASTECTOMY_BOTH_SIDES x WHERE x.patient_id = d.patient_id))
+)
+,CTE_04_EXCLUSIONS AS (
+    SELECT d.patient_id, d.age_at_anchor
+    FROM CTE_03_DENOMINATOR d
+    WHERE NOT EXISTS (SELECT 1 FROM X_EXCL_HOSPICE_RULE x WHERE x.patient_id = d.patient_id)
+      AND NOT EXISTS (SELECT 1 FROM X_EXCL_PALLIATIVE_RULE x WHERE x.patient_id = d.patient_id)
+      AND NOT EXISTS (SELECT 1 FROM X_EXCL_INSTITUTIONAL_RULE x WHERE x.patient_id = d.patient_id)
+      AND NOT EXISTS (SELECT 1 FROM X_EXCL_FRAILTY_ADV_ILLNESS_RULE x WHERE x.patient_id = d.patient_id)
+      AND NOT EXISTS (SELECT 1 FROM X_EXCL_BILATERAL_MASTECTOMY_RULE x WHERE x.patient_id = d.patient_id)
+)
 ,CTE_05_NUMERATOR AS (
-    SELECT
-         d.patient_id
-        ,CASE WHEN m.patient_id IS NOT NULL THEN 1 ELSE 0 END AS in_numerator     -- [Spec1:§10.1.8] LEFT JOIN + IS NOT NULL, no CASE WHEN EXISTS
+    SELECT d.patient_id
     FROM CTE_04_EXCLUSIONS d
-    LEFT JOIN CTE_MAMMO_EVENTS m
-        ON d.patient_id = m.patient_id                               -- [SN-04]
+    WHERE (EXISTS (SELECT 1 FROM C_NUM_MAMMOGRAM x WHERE x.patient_id = d.patient_id))
 )
-
 ,CTE_06_RESULT AS (
-    SELECT DISTINCT
-         n.patient_id AS member_id
-        ,n.in_numerator      AS in_numerator
-    FROM CTE_05_NUMERATOR n
+    SELECT d.patient_id AS member_id
+        ,CASE WHEN n.patient_id IS NOT NULL THEN 1 ELSE 0 END AS in_numerator
+    FROM CTE_04_EXCLUSIONS d
+    LEFT JOIN CTE_05_NUMERATOR n
+        ON n.patient_id = d.patient_id
 )
-
-SELECT
-     member_id
-    ,in_numerator
-FROM CTE_06_RESULT;
+SELECT member_id, in_numerator FROM CTE_06_RESULT
 ```
 
 ## Spine structure
 
 The spine is the certified SQL from the top through `CTE_05_NUMERATOR`. Columns each CTE exposes (never select a column not listed):
 
-- `CTE_01_MEMBERS`(birth_date, death_date, gender, patient_id)
-- `CTE_02A_SEGMENTS`(patient_id, seg_end, seg_start)
-- `CTE_02B_ORDERED`(patient_id, prev_end, seg_end, seg_start)
-- `CTE_02C_GRP`(island_id, patient_id, seg_end, seg_start)
-- `CTE_02D_MERGED`(island_end, island_id, island_start, patient_id)
+- `CTE_01_MEMBERS`(age_at_anchor, patient_id)
+- `CTE_ENROLL_SEGMENTS`(gap_before, patient_id, seg_end, seg_start)
 - `CTE_02_ENROLLED`(patient_id)
-- `CTE_03_DENOMINATOR`(age_at_anchor, birth_date, patient_id)
-- `CTE_04_EXCLUSIONS`(age_at_anchor, birth_date, patient_id)
-- `CTE_MAMMO_EVENTS`(patient_id)
-- `CTE_05_NUMERATOR`(in_numerator, patient_id)
+- `E_NUM_MAMMOGRAM`(event_date, patient_id)
+- `C_NUM_MAMMOGRAM`(patient_id)
+- `E_EXCL_HOSPICE`(event_date, patient_id)
+- `C_EXCL_HOSPICE`(patient_id)
+- `E_EXCL_PALLIATIVE`(event_date, patient_id)
+- `C_EXCL_PALLIATIVE`(patient_id)
+- `C_EXCL_ISNP`(patient_id)
+- `C_EXCL_LTI`(patient_id)
+- `E_EXCL_FRAILTY`(event_date, patient_id)
+- `C_EXCL_FRAILTY`(patient_id)
+- `C_EXCL_ADVANCED_ILLNESS`(patient_id)
+- `E_EXCL_BILATERAL_MASTECTOMY`(event_date, patient_id)
+- `C_EXCL_BILATERAL_MASTECTOMY`(patient_id)
+- `C_EXCL_MASTECTOMY_BOTH_SIDES`(patient_id)
+- `CTE_03_DENOMINATOR`(age_at_anchor, patient_id)
+- `X_EXCL_HOSPICE_RULE`(patient_id)
+- `X_EXCL_PALLIATIVE_RULE`(patient_id)
+- `X_EXCL_INSTITUTIONAL_RULE`(patient_id)
+- `X_EXCL_FRAILTY_ADV_ILLNESS_RULE`(patient_id)
+- `X_EXCL_BILATERAL_MASTECTOMY_RULE`(patient_id)
+- `CTE_04_EXCLUSIONS`(age_at_anchor, patient_id)
+- `CTE_05_NUMERATOR`(patient_id)
 
 Member key: `patient_id`
 
-**Rate model:** `CTE_05_NUMERATOR` is member-grain: one row per DENOMINATOR member (columns: in_numerator, patient_id) with a 0/1 `in_numerator` flag. Read FROM `CTE_05_NUMERATOR`; denominator = COUNT(DISTINCT patient_id); numerator = SUM(in_numerator).
+**Rate model:** `CTE_05_NUMERATOR` is ONLY the DISTINCT set of NUMERATOR members (columns: patient_id). It has NO denominator and NO `in_numerator` column. For this measure: read FROM the eligible-denominator CTE `CTE_04_EXCLUSIONS` (aliased d); LEFT JOIN `CTE_05_NUMERATOR` num ON d.patient_id = num.patient_id; derive the flag with CASE WHEN num.patient_id IS NOT NULL THEN 1 ELSE 0 END; denominator = COUNT(DISTINCT d.patient_id); numerator = SUM(that flag).
 
 ## Writing analytical queries
 
@@ -496,7 +551,7 @@ Assemble: certified spine verbatim, then your tail (`, extra_cte AS (...)` and a
 - **Never invent numbers.** Certified rate, star band and cut points come from this file. Gap-to-next-star math uses only the cut points above.
 - **Questions that redefine the measure** (different age range, codes, enrollment, exclusions) are scenario analysis, not analytics. Say so instead of altering the certified logic.
 - **Reconcile:** an overall rate computed from your tail must equal the certified denominator, numerator and rate.
-- Validate with `EXPLAIN` before running anything large and check that it reads "N partitions", not "all partitions", on the big tables. Use `TOP n` while exploring."""
+- Validate with `EXPLAIN` before running anything large and check that it reads "N partitions", not "all partitions", on the big tables. Use `TOP n` while exploring.
 
 Example questions this supports:
 - Rate by age band, gender, race, county or other member attribute on the spine, with the gap to the next star band.
@@ -516,6 +571,7 @@ Example questions this supports:
 
 - `CASE WHEN EXISTS (...)` is illegal (error 3771). Use a `LEFT JOIN` and test `IS NOT NULL`.
 - Never wrap a partitioning or filter column in a function. `*_ts` columns are `TIMESTAMP WITH TIME ZONE` and are the RANGE_N partitioning key on the large tables (observations, procedures, ...). `CAST(col AT TIME ZONE 'GMT' AS DATE) BETWEEN d1 AND d2` is legal but non-sargable: it scans every yearly partition. Filter with a half-open timestamp range instead: `col >= TIMESTAMP 'yyyy-mm-dd 00:00:00+00:00' AND col < TIMESTAMP '<day after d2> 00:00:00+00:00'`. Keep `CAST(col AT TIME ZONE 'GMT' AS DATE)` for SELECT lists and grouping only. DATE columns (`*_date`) compare directly to DATE literals; never use `AT TIME ZONE` on a DATE (error 5407).
+- Filter ages with sargable birth-date bounds on the bare column. Age as of Dec 31 of the measurement year is `MY - birth year`, so `age >= N` → `birth_date <= DATE '<MY-N>-12-31'` and `age <= N` → `birth_date >= DATE '<MY-N>-01-01'`. Never put `EXTRACT(YEAR FROM birth_date)`, `MONTHS_BETWEEN` or date arithmetic on `birth_date` in a WHERE/ON/HAVING; computing age in the SELECT list or a `CASE WHEN` age band is fine.
 - `NTILE` is not supported. Use `CASE WHEN` bands or `QUANTILE(n, col)`.
 - Wrap rate denominators in `NULLIFZERO()`; no `ORDER BY` inside CTEs.
 - Never wrap a join key in `TRIM()` (or any function): it defeats primary-index, row-hash and partition use. Join columns directly. `patient_id` and `encounter_id` are stored trimmed. `TRIM()` is fine on a column compared with a literal (a filter, not a join).
@@ -523,46 +579,13 @@ Example questions this supports:
 - Dates in the certified SQL are literals for the measurement year; keep them when reusing the spine.
 
 Reference (configuration) tables used by the certified SQL:
-REFERENCE (CONFIGURATION) TABLE DATA DICTIONARY — database HEALTHCARE_reference:
-The value sets live in THREE tables. Their columns are FIXED — use exactly these:
-
-- HEALTHCARE_reference.measure_value_set_codes   ← THE CODES ARE HERE. Columns:
-      value_set_oid, value_set_name, value_set_version (DATE), code, code_desc,
-      code_system, measurement_year (INTEGER)
-- HEALTHCARE_reference.measure_value_sets        ← value-set HEADER ONLY — HAS NO `code` COLUMN. Columns:
-      measure_id, measurement_year, measure_name, value_set_name, value_set_oid
-- HEALTHCARE_reference.measure_to_value_set      ← approved concept→value-set map (per measure/year). Columns:
-      measure_id, measure_component, concept_id, value_set_oid, lookback_years,
-      lookback_note, measurement_year, applies_to_age_min, applies_to_age_max, notes
-
-MEDICATION LISTS (drug-based concepts) live in the parallel trio — same shape:
-- HEALTHCARE_reference.measure_medication_list_codes ← THE DRUG CODES ARE HERE. Columns:
-      medication_list_oid, medication_list_name, code, code_system (RxNorm/NDC),
-      generic_name, brand_name, measurement_year (INTEGER)
-- HEALTHCARE_reference.measure_to_medication_list    ← approved concept→medication-list map. Columns mirror
-      measure_to_value_set with `medication_list_oid` in place of `value_set_oid`.
-A concept whose RESOLVED CODE SETS are RxNorm/NDC is a MEDICATION concept: join it to the
-customer's MEDICATIONS / pharmacy table's drug-code column — NOT procedures/conditions.
-
-CRITICAL: codes are in HEALTHCARE_reference.measure_value_set_codes (clinical) / HEALTHCARE_reference.measure_medication_list_codes
-(drug). NEVER select or join `code` from HEALTHCARE_reference.measure_value_sets — it does not have that column
-(Error 5628).
-
-YEAR-SCOPING (mandatory): all three tables carry measurement_year. The SAME OID can
-hold a DIFFERENT code list per year, so EVERY join to measure_value_set_codes MUST
-also filter measurement_year = <YEAR> — otherwise codes from multiple years union
-together and the measure is wrong.
-
-CODE RESOLUTION — two allowed patterns:
-1. PREFERRED: use the literal codes under "=== RESOLVED CODE SETS ===" as IN-lists.
-2. If a value set is too large to inline, JOIN to the codes table by OID + year:
-       JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-         ON clinical.code = vsc.code
-        AND vsc.value_set_oid = '<value_set_oid from Spec 3>'
-        AND vsc.measurement_year = <YEAR>
-   or resolve every OID for a concept via HEALTHCARE_reference.measure_to_value_set first:
-       JOIN HEALTHCARE_reference.measure_to_value_set mt
-         ON mt.measure_id='<MID>' AND mt.measurement_year=<YEAR> AND mt.concept_id='<CONCEPT>'
-       JOIN HEALTHCARE_reference.measure_value_set_codes vsc
-         ON vsc.value_set_oid = mt.value_set_oid
-        AND vsc.measurement_year = mt.measurement_year
+REFERENCE TABLES — database HEALTHCARE_reference:
+- HEALTHCARE_reference.measure_value_set_codes: value_set_oid, value_set_name, code, code_desc, code_system,
+  measurement_year. THE CODES ARE HERE. Always filter measurement_year; never filter
+  code_system with a customer label.
+- HEALTHCARE_reference.measure_value_sets: measure_id, measurement_year, measure_name, value_set_name,
+  value_set_oid (header only — no code column).
+- HEALTHCARE_reference.measure_to_value_set: measure_id, measurement_year, measure_component, concept_id,
+  value_set_oid, value_set_name (approved concept → OID map).
+- HEALTHCARE_reference.measure_medication_list_codes / measure_to_medication_list: the drug-list equivalents
+  (medication_list_oid in place of value_set_oid).
